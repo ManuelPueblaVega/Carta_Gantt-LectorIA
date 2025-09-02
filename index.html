@@ -1,507 +1,186 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Carta Gantt – Voces que Avanzan con LectorIA (2025)</title>
-  <style>
-    :root{
-      --bg:#0f172a;          /* slate-900 */
-      --panel:#111827;       /* gray-900 */
-      --surface:#0b1223;
-      --ink:#e5e7eb;         /* gray-200 */
-      --muted:#9ca3af;       /* gray-400 */
-      --primary:#60a5fa;     /* blue-400 */
-      --accent:#34d399;      /* emerald-400 */
-      --warn:#f59e0b;        /* amber-500 */
-      --danger:#f87171;      /* red-400 */
-      --grid:#1f2937;        /* gray-800 */
-      --phase1:#7dd3fc;      /* sky-300 */
-      --phase2:#c4b5fd;      /* violet-300 */
-      --phase3:#fda4af;      /* rose-300 */
-      --phase4:#86efac;      /* green-300 */
-      --phase5:#fbcfe8;      /* pink-200 */
-      --phase6:#fde68a;      /* amber-200 */
-      --phase7:#93c5fd;      /* blue-300 */
-      --phase8:#bbf7d0;      /* green-200 */
-      --today:#fb7185;       /* rose-400 */
-      --milestone:#22d3ee;   /* cyan-400 */
-    }
-    *{box-sizing:border-box}
-    html,body{height:100%}
-    body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji","Segoe UI Emoji"}
-    header{padding:16px 20px;border-bottom:1px solid #1f2937;background:linear-gradient(180deg, #0b1223 0%, #0f172a 100%)}
-    header h1{margin:0;font-size:20px;letter-spacing:.2px}
-    header p{margin:6px 0 0;color:var(--muted);font-size:12.5px}
-
-    .toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;padding:14px 20px;background:var(--panel);border-bottom:1px solid #1f2937}
-    .tool{display:flex;flex-direction:column;gap:6px}
-    .tool label{font-size:12px;color:var(--muted)}
-    .tool input[type="text"], .tool select{background:#0b1223;border:1px solid #1f2937;color:var(--ink);padding:8px 10px;border-radius:8px;min-width:180px}
-    .btn{appearance:none;border:1px solid #1f2937;background:#0b1223;color:var(--ink);padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:600;font-size:13px}
-    .btn:hover{border-color:#334155}
-    .btn.primary{background:linear-gradient(180deg,#1d4ed8,#1e40af);border-color:#1d4ed8}
-    .btn.accent{background:linear-gradient(180deg,#047857,#065f46);border-color:#065f46}
-
-    .layout{display:grid;grid-template-columns: 320px 1fr;gap:0;height:calc(100% - 146px)}
-    .sidebar{border-right:1px solid #1f2937;background:#0b1223;overflow:auto}
-    .sidebar h3{margin:14px 16px 6px;font-size:13px;color:var(--muted);font-weight:600}
-    .filters{padding:8px 16px 16px;display:flex;flex-direction:column;gap:8px}
-    .filters label{display:flex;gap:10px;align-items:center;font-size:13px}
-    .legend{padding:10px 16px;border-top:1px solid #1f2937}
-    .legend .item{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:12.5px;color:var(--muted)}
-    .dot{width:14px;height:8px;border-radius:3px;display:inline-block}
-
-    .canvas-wrap{position:relative;overflow:auto;background:var(--surface)}
-    .timescale{position:sticky;top:0;background:#0b1223;border-bottom:1px solid #1f2937;z-index:5}
-    .timescale .row{display:flex;font-size:12px;color:var(--muted)}
-    .month, .week{border-right:1px solid #1f2937;text-align:center;padding:6px 0}
-
-    .gantt{position:relative}
-    .row-labels{position:sticky;left:0;z-index:4;background:linear-gradient(90deg,#0b1223 70%, transparent);border-right:1px solid #1f2937}
-    .row-label{height:32px;display:flex;align-items:center;padding:0 12px;border-bottom:1px dashed #1f2937;font-size:12.5px;white-space:nowrap}
-    .grid{position:absolute;left:320px;top:0;right:0;bottom:0}
-    .grid-line{position:absolute;top:0;bottom:0;border-right:1px solid var(--grid)}
-    .grid-row{position:absolute;left:0;right:0;border-bottom:1px dashed #1f2937;height:32px}
-    .today-line{position:absolute;top:0;bottom:0;width:2px;background:var(--today);opacity:.9}
-
-    .bars{position:absolute;left:320px;top:0}
-    .bar{position:absolute;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#0b1223;font-weight:700;font-size:11px;overflow:hidden;cursor:pointer;user-select:none}
-    .bar[data-phase="1. Planificación" ]{background:var(--phase1)}
-    .bar[data-phase="2. Diseño" ]{background:var(--phase2)}
-    .bar[data-phase="3. Desarrollo" ]{background:var(--phase3)}
-    .bar[data-phase="4. Capacitación" ]{background:var(--phase4)}
-    .bar[data-phase="5. Piloto" ]{background:var(--phase5);color:#111827}
-    .bar[data-phase="6. Ajustes" ]{background:var(--phase6);color:#111827}
-    .bar[data-phase="7. Expansión" ]{background:var(--phase7)}
-    .bar[data-phase="8. Evaluación" ]{background:var(--phase8);color:#111827}
-    .bar.dim{opacity:.25;filter:grayscale(.6)}
-
-    .milestone{position:absolute;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:14px solid var(--milestone);transform:translate(-8px,-2px);cursor:pointer}
-
-    .details{padding:14px 16px;border-top:1px solid #1f2937}
-    .details h2{margin:0 0 8px;font-size:16px}
-    .details p{margin:4px 0;color:var(--muted);font-size:13px}
-    .details .dl{margin-top:8px;font-size:13px}
-    .details .dl div{margin:6px 0}
-
-    .tooltip{position:fixed;pointer-events:none;background:#0b1223;border:1px solid #1f2937;padding:8px 10px;border-radius:8px;font-size:12px;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.35);display:none;z-index:20}
-
-    .footer{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-top:1px solid #1f2937;color:var(--muted);font-size:12px}
-
-    @media print{
-      header, .toolbar, .sidebar .filters, .footer, .btn.print-hide{display:none!important}
-      .layout{grid-template-columns:1fr}
-      .row-label{font-size:11px}
-      body{background:#fff;color:#000}
-      .canvas-wrap{background:#fff}
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infografía del Proyecto: Voces que Avanzan con LectorIA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-dragdata@2.2.3/dist/chartjs-plugin-dragdata.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            max-height: 60vh;
+        }
+        #ganttChart:hover {
+            cursor: grab;
+        }
+        #ganttChart:active {
+            cursor: grabbing;
+        }
+    </style>
 </head>
-<body>
-  <header>
-    <h1>Carta Gantt — Voces que Avanzan con LectorIA (Mar–Dic 2025)</h1>
-    <p>Colegio CREE Cerro Navia · IVE 86% · Equipo: Manuel Puebla (MP), Juan Pablo Dávila (JPD), Soporte Técnico (ST)</p>
-  </header>
+<body class="bg-gray-100 text-gray-800">
 
-  <section class="toolbar" aria-label="Controles">
-    <div class="tool">
-      <label for="search">Buscar tarea</label>
-      <input id="search" type="text" placeholder="Ej.: piloto, diseño, capacitación…" />
+    <div class="container mx-auto p-4 md:p-8">
+
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-black text-[#00449E] uppercase tracking-wide">Voces que Avanzan con LectorIA</h1>
+        </header>
+
+        <main>
+            <div class="bg-white rounded-lg shadow-xl p-6 md:p-8">
+                <h2 class="text-2xl md:text-3xl font-bold text-center text-[#00449E] mb-2">Cronograma Interactivo del Proyecto</h2>
+                <p class="text-center text-gray-600 mb-4 max-w-3xl mx-auto">Posa el cursor sobre una fase para ver su descripción. También puedes arrastrar las barras para ajustar las fechas.</p>
+                <div class="chart-container">
+                    <canvas id="ganttChart"></canvas>
+                </div>
+                 <div class="mt-8 flex flex-wrap justify-center gap-4">
+                    <div class="flex items-center"><span class="w-4 h-4 bg-[#00449E] rounded-full mr-2"></span><span>Planificación y Diseño</span></div>
+                    <div class="flex items-center"><span class="w-4 h-4 bg-[#005CB9] rounded-full mr-2"></span><span>Desarrollo e Implementación</span></div>
+                    <div class="flex items-center"><span class="w-4 h-4 bg-[#0077D8] rounded-full mr-2"></span><span>Ejecución del Piloto</span></div>
+                    <div class="flex items-center"><span class="w-4 h-4 bg-[#58A5E4] rounded-full mr-2"></span><span>Ajuste y Expansión</span></div>
+                    <div class="flex items-center"><span class="w-4 h-4 bg-[#A9D2F4] rounded-full mr-2"></span><span>Evaluación y Cierre</span></div>
+                </div>
+            </div>
+
+        </main>
+
+        <footer class="text-center mt-12 pt-8 border-t border-gray-300">
+            <p class="text-gray-600">Colegio CREE, Cerro Navia</p>
+        </footer>
+
     </div>
-    <div class="tool">
-      <label for="zoom">Zoom temporal</label>
-      <select id="zoom">
-        <option value="month">Meses (resumen)</option>
-        <option value="week">Semanas (detalle)</option>
-      </select>
-    </div>
-    <div class="tool">
-      <label for="phaseFilter">Filtrar por fase</label>
-      <select id="phaseFilter">
-        <option value="all">Todas</option>
-        <option>1. Planificación</option>
-        <option>2. Diseño</option>
-        <option>3. Desarrollo</option>
-        <option>4. Capacitación</option>
-        <option>5. Piloto</option>
-        <option>6. Ajustes</option>
-        <option>7. Expansión</option>
-        <option>8. Evaluación</option>
-      </select>
-    </div>
-    <div class="tool">
-      <label>&nbsp;</label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn primary" id="btnExportPdf">Descargar PDF</button>
-        <button class="btn" id="btnPrint">Imprimir / Guardar como PDF</button>
-        <button class="btn" id="btnReset">Restablecer vista</button>
-      </div>
-    </div>
-  </section>
 
-  <section class="layout">
-    <aside class="sidebar">
-      <h3>Fases</h3>
-      <div class="filters" id="phaseChecks">
-        <!-- se llena por JS -->
-      </div>
-      <div class="legend">
-        <div class="item"><span class="dot" style="background:var(--phase1)"></span> 1. Planificación</div>
-        <div class="item"><span class="dot" style="background:var(--phase2)"></span> 2. Diseño</div>
-        <div class="item"><span class="dot" style="background:var(--phase3)"></span> 3. Desarrollo</div>
-        <div class="item"><span class="dot" style="background:var(--phase4)"></span> 4. Capacitación</div>
-        <div class="item"><span class="dot" style="background:var(--phase5)"></span> 5. Piloto</div>
-        <div class="item"><span class="dot" style="background:var(--phase6)"></span> 6. Ajustes</div>
-        <div class="item"><span class="dot" style="background:var(--phase7)"></span> 7. Expansión</div>
-        <div class="item"><span class="dot" style="background:var(--phase8)"></span> 8. Evaluación</div>
-        <div class="item"><span class="dot" style="background:var(--milestone)"></span> Hito</div>
-        <div class="item"><span class="dot" style="background:var(--today)"></span> Hoy</div>
-      </div>
-      <div class="details" id="details">
-        <h2>Detalles</h2>
-        <p>Haz clic en una barra o hito para ver información aquí.</p>
-      </div>
-    </aside>
+<script>
+    const phaseData = [
+        { phase: "Fase 1: Planificación y Diseño", start: "2026-03-02", end: "2026-03-27", color: '#00449E', description: 'Se definen los requerimientos pedagógicos, se diseña la arquitectura técnica de la IA y se planifica en detalle la implementación del piloto.' },
+        { phase: "Fase 2: Desarrollo e Implementación", start: "2026-03-30", end: "2026-05-22", color: '#005CB9', description: 'Construcción del prototipo funcional (MVP), entrenamiento inicial del modelo de IA y capacitación de los docentes que participarán en el piloto.' },
+        { phase: "Fase 3: Ejecución del Piloto", start: "2026-05-25", end: "2026-08-28", color: '#0077D8', description: 'Implementación controlada en un curso para recopilar datos y feedback real de estudiantes y docentes. Se realiza un monitoreo técnico constante.' },
+        { phase: "Fase 4: Ajuste y Expansión", start: "2026-08-31", end: "2026-10-23", color: '#58A5E4', description: 'Se implementan mejoras basadas en el feedback del piloto, se desarrolla la funcionalidad offline y se expande el uso a más cursos.' },
+        { phase: "Fase 5: Evaluación y Cierre", start: "2026-10-26", end: "2026-11-27", color: '#A9D2F4', description: 'Medición del impacto final del proyecto a través de indicadores clave y encuestas. Se elabora el informe de resultados y el plan de sostenibilidad.' }
+    ];
 
-    <div class="canvas-wrap" id="ganttWrapper">
-      <div class="timescale" id="timescale"></div>
-      <div class="gantt" id="gantt" role="img" aria-label="Diagrama de Gantt del proyecto"></div>
-    </div>
-  </section>
+    const projectStartDate = new Date("2026-03-02T00:00:00Z");
+    
+    function dateToDays(dateStr) {
+        const date = new Date(dateStr + "T00:00:00Z");
+        const diff = date.getTime() - projectStartDate.getTime();
+        return diff / (1000 * 60 * 60 * 24);
+    }
+    
+    const labels = phaseData.map(d => d.phase);
+    const datasets = [{
+        label: 'Duración de Fase',
+        data: phaseData.map(d => [dateToDays(d.start), dateToDays(d.end) + 1]),
+        backgroundColor: phaseData.map(d => d.color),
+        borderColor: 'rgba(255, 255, 255, 0.5)',
+        borderWidth: 1,
+        barPercentage: 0.5,
+        categoryPercentage: 0.7,
+        borderRadius: 4,
+    }];
 
-  <div class="footer">
-    <div>Proyecto: Voces que Avanzan con LectorIA — Cronograma 2025 (Mar–Dic)</div>
-    <div id="generated"></div>
-  </div>
+    const monthTicks = [
+        { label: 'Mar', day: 0 }, { label: 'Abr', day: 30 }, { label: 'May', day: 61 },
+        { label: 'Jun', day: 91 }, { label: 'Jul', day: 122 }, { label: 'Ago', day: 153 },
+        { label: 'Sep', day: 184 }, { label: 'Oct', day: 214 }, { label: 'Nov', day: 245 }
+    ];
 
-  <div class="tooltip" id="tooltip"></div>
+    const ctx = document.getElementById('ganttChart').getContext('2d');
+    const ganttChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: datasets
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    position: 'top',
+                    min: 0,
+                    max: 275,
+                    ticks: {
+                        stepSize: 30.5,
+                        callback: function(value, index, values) {
+                            const foundMonth = monthTicks.find(m => value >= m.day && value < m.day + 30.5);
+                            return foundMonth ? foundMonth.label : '';
+                        },
+                        font: {
+                           size: 14,
+                           weight: 'bold'
+                        }
+                    },
+                    grid: {
+                        drawBorder: false,
+                    }
+                },
+                y: {
+                     grid: {
+                        display: false,
+                        drawBorder: false,
+                    },
+                    ticks: {
+                       font: {
+                          size: 14
+                       }
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        title: function(tooltipItems) {
+                            const item = tooltipItems[0];
+                            return item.chart.data.labels[item.dataIndex];
+                        },
+                        label: function(context) {
+                            const phaseInfo = phaseData[context.dataIndex];
+                            const description = phaseInfo.description;
+                            
+                            const startDate = new Date(projectStartDate);
+                            startDate.setDate(startDate.getDate() + context.raw[0] + 1);
 
-  <script>
-  // ======= Datos del proyecto (puedes editar sin tocar el resto) =======
-  const tasks = [
-    // Fase 1
-    {id:'P1', name:'Planificación inicial', phase:'1. Planificación', owners:'MP, JPD', start:'2025-03-01', end:'2025-03-31', deliverable:'Documento de planificación y cronograma validado', deps:[]},
-    {id:'M1', name:'Hito: Requisitos validados', phase:'1. Planificación', owners:'MP, JPD', start:'2025-03-25', end:'2025-03-25', deliverable:'Requisitos pedagógicos y técnicos acordados', deps:[], type:'milestone'},
+                            const endDate = new Date(projectStartDate);
+                            endDate.setDate(endDate.getDate() + context.raw[1]);
+                            
+                            const options = { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' };
+                            const durationStr = `Período: ${startDate.toLocaleDateString('es-CL', options)} - ${endDate.toLocaleDateString('es-CL', options)}`;
+                            
+                            const wrappedDescription = description.match(/.{1,50}(\s|$)/g) || [description];
 
-    // Fase 2
-    {id:'P2', name:'Diseño pedagógico y técnico', phase:'2. Diseño', owners:'MP, JPD, ST', start:'2025-04-01', end:'2025-05-31', deliverable:'Modelo pedagógico, mockups e indicadores', deps:['P1']},
-
-    // Fase 3
-    {id:'P3', name:'Desarrollo tecnológico inicial', phase:'3. Desarrollo', owners:'ST', start:'2025-05-01', end:'2025-07-31', deliverable:'Versión alfa: STT + PLN + BD + offline', deps:['P2']},
-    {id:'M2', name:'Hito: Versión Alfa lista', phase:'3. Desarrollo', owners:'ST', start:'2025-07-31', end:'2025-07-31', deliverable:'Alfa validada para pruebas internas', deps:['P3'], type:'milestone'},
-
-    // Fase 4
-    {id:'P4', name:'Capacitación docente inicial', phase:'4. Capacitación', owners:'MP', start:'2025-07-08', end:'2025-07-19', deliverable:'Taller y manual preliminar', deps:['P3']},
-
-    // Fase 5
-    {id:'P5', name:'Piloto controlado (2º básico)', phase:'5. Piloto', owners:'Equipo docente', start:'2025-08-01', end:'2025-09-30', deliverable:'Informe piloto con hallazgos', deps:['P4']},
-    {id:'M3', name:'Hito: Informe piloto', phase:'5. Piloto', owners:'MP, JPD', start:'2025-09-30', end:'2025-09-30', deliverable:'Informe presentado a dirección', deps:['P5'], type:'milestone'},
-
-    // Fase 6
-    {id:'P6', name:'Ajustes y optimización', phase:'6. Ajustes', owners:'ST + docentes', start:'2025-09-15', end:'2025-10-31', deliverable:'Versión beta mejorada', deps:['P5']},
-    {id:'M4', name:'Hito: Versión Beta', phase:'6. Ajustes', owners:'ST', start:'2025-10-31', end:'2025-10-31', deliverable:'Beta lista para expansión', deps:['P6'], type:'milestone'},
-
-    // Fase 7
-    {id:'P7', name:'Expansión progresiva (2º–6º)', phase:'7. Expansión', owners:'Equipo docente', start:'2025-10-15', end:'2025-11-30', deliverable:'Datos de uso y reportes comparativos', deps:['P6']},
-
-    // Fase 8
-    {id:'P8', name:'Evaluación final y sistematización', phase:'8. Evaluación', owners:'MP + equipo', start:'2025-11-15', end:'2025-12-20', deliverable:'Informe de impacto y plan 2026', deps:['P7']},
-    {id:'M5', name:'Hito: Informe final', phase:'8. Evaluación', owners:'MP', start:'2025-12-15', end:'2025-12-15', deliverable:'Informe final aprobado', deps:['P8'], type:'milestone'},
-    {id:'M6', name:'Hito: Plan 2026', phase:'8. Evaluación', owners:'MP, JPD', start:'2025-12-20', end:'2025-12-20', deliverable:'Plan de escalamiento 2026', deps:['P8'], type:'milestone'},
-  ];
-
-  // Rango del diagrama (ajustable)
-  const chartStart = new Date('2025-03-01');
-  const chartEnd   = new Date('2025-12-31');
-  const today = new Date('2025-09-01'); // fija "hoy" para la presentación; usa new Date() para dinámico
-
-  // ======= Utilidades =======
-  const DAY = 24*60*60*1000;
-  const pad = (n)=> String(n).padStart(2,'0');
-  const toISO = (d)=> `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-  const parse = (s)=>{ const [y,m,d]=s.split('-').map(Number); return new Date(y, m-1, d); };
-  const clamp = (v,min,max)=> Math.max(min, Math.min(max,v));
-  const dateDiffDays = (a,b)=> Math.round((b-a)/DAY)+1; // inclusivo
-  const monthsBetween = (a,b)=>{
-    const ms=[]; let d=new Date(a.getFullYear(), a.getMonth(), 1);
-    while(d<=b){ ms.push(new Date(d)); d.setMonth(d.getMonth()+1); }
-    return ms;
-  };
-  function weekStart(d){ const x=new Date(d); const day=(x.getDay()+6)%7; // lunes=0
-    x.setDate(x.getDate()-day); x.setHours(0,0,0,0); return x; }
-
-  // ======= Estado de vista =======
-  const state = { zoom:'month', filterPhase:'all', search:'' };
-
-  // ======= Render principal =======
-  const els = {
-    wrapper: document.getElementById('ganttWrapper'),
-    timescale: document.getElementById('timescale'),
-    root: document.getElementById('gantt'),
-    details: document.getElementById('details'),
-    tooltip: document.getElementById('tooltip'),
-    phaseChecks: document.getElementById('phaseChecks'),
-    search: document.getElementById('search'),
-    zoom: document.getElementById('zoom'),
-    phaseFilter: document.getElementById('phaseFilter'),
-    btnExportPdf: document.getElementById('btnExportPdf'),
-    btnPrint: document.getElementById('btnPrint'),
-    btnReset: document.getElementById('btnReset'),
-    generated: document.getElementById('generated')
-  };
-  els.generated.textContent = `Generado: ${new Date().toLocaleString('es-CL')}`;
-
-  // Fases únicas para checks
-  const uniquePhases = Array.from(new Set(tasks.map(t=> t.phase)));
-  uniquePhases.forEach(phase=>{
-    const id = 'chk_'+phase.replace(/[^a-z0-9]/gi,'');
-    const row = document.createElement('label');
-    row.innerHTML = `<input type="checkbox" id="${id}" data-phase="${phase}" checked /> <span>${phase}</span>`;
-    els.phaseChecks.appendChild(row);
-    row.querySelector('input').addEventListener('change', render);
-  });
-
-  function measure(){
-    const totalDays = Math.max(1, dateDiffDays(chartStart, chartEnd));
-    const dayWidth = state.zoom==='month' ? 4 : 16; // escalas
-    const leftCol = 320;           // ancho de etiquetas
-    const rowH = 32;               // alto de fila
-    const height = rowH * tasks.length + 40; // margen inferior
-    const width = leftCol + totalDays*dayWidth + 40; // margen derecho
-    return {totalDays, dayWidth, leftCol, rowH, height, width};
-  }
-
-  function renderTimescale(m){
-    els.timescale.innerHTML = '';
-    const months = monthsBetween(chartStart, chartEnd);
-
-    // Fila de meses
-    const rowMonths = document.createElement('div');
-    rowMonths.className = 'row';
-    const mFrag = document.createDocumentFragment();
-    const pre = document.createElement('div'); pre.style.width = m.leftCol+'px'; pre.className='month'; mFrag.appendChild(pre);
-    months.forEach((d,i)=>{
-      const next = new Date(d.getFullYear(), d.getMonth()+1, 1);
-      const start = Math.max(d, chartStart);
-      const end = Math.min(new Date(next-1), chartEnd);
-      const days = dateDiffDays(start, end);
-      const cell = document.createElement('div');
-      cell.className='month';
-      cell.style.width = (days*m.dayWidth)+'px';
-      cell.textContent = d.toLocaleString('es-CL', {month:'long', year: i===0 || d.getMonth()===0 ? 'numeric':'numeric'});
-      mFrag.appendChild(cell);
+                            return [durationStr, '', ...wrappedDescription];
+                        }
+                    }
+                },
+                dragData: {
+                    round: 1,
+                    showTooltip: true,
+                    onDragEnd: function(e, datasetIndex, index, value) {
+                        e.target.style.cursor = 'grab';
+                    },
+                    onDragStart: function(e, element) {
+                        e.target.style.cursor = 'grabbing';
+                    }
+                }
+            }
+        }
     });
-    rowMonths.appendChild(mFrag);
+</script>
 
-    els.timescale.appendChild(rowMonths);
-
-    if(state.zoom==='week'){
-      const rowWeeks = document.createElement('div');
-      rowWeeks.className='row';
-      const wFrag = document.createDocumentFragment();
-      const pre2 = document.createElement('div'); pre2.style.width = m.leftCol+'px'; pre2.className='week'; wFrag.appendChild(pre2);
-
-      // construir semanas completas entre chartStart y chartEnd (Lunes a Domingo)
-      let ws = weekStart(chartStart);
-      while(ws <= chartEnd){
-        const we = new Date(ws); we.setDate(we.getDate()+6);
-        const start = ws < chartStart ? chartStart : ws;
-        const end = we > chartEnd ? chartEnd : we;
-        const days = Math.max(1, dateDiffDays(start, end));
-        const cell = document.createElement('div');
-        cell.className='week';
-        cell.style.width = (days*m.dayWidth)+'px';
-        const wNum = getWeekNumber(ws);
-        cell.textContent = `Sem ${wNum}`;
-        wFrag.appendChild(cell);
-        ws.setDate(ws.getDate()+7);
-      }
-      rowWeeks.appendChild(wFrag);
-      els.timescale.appendChild(rowWeeks);
-    }
-  }
-
-  function getWeekNumber(d) {
-    // ISO week number
-    const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-    const dayNum = date.getUTCDay() || 7;
-    date.setUTCDate(date.getUTCDate() + 4 - dayNum);
-    const yearStart = new Date(Date.UTC(date.getUTCFullYear(),0,1));
-    return Math.ceil((((date - yearStart)/DAY) + 1)/7);
-  }
-
-  function render(){
-    const m = measure();
-
-    // filtros (checks fase lateral)
-    const disabledPhases = Array.from(els.phaseChecks.querySelectorAll('input'))
-      .filter(ch=>!ch.checked).map(ch=> ch.getAttribute('data-phase'));
-
-    // filtro select fase / búsqueda
-    const selPhase = els.phaseFilter.value;
-    const query = els.search.value.trim().toLowerCase();
-
-    // raíz
-    els.root.innerHTML='';
-    els.root.style.minWidth = m.width+'px';
-    els.root.style.minHeight = m.height+'px';
-
-    // columnas: etiquetas / grilla / barras
-    const labels = document.createElement('div'); labels.className='row-labels'; labels.style.width=m.leftCol+'px'; labels.style.height=m.height+'px'; els.root.appendChild(labels);
-    const grid = document.createElement('div'); grid.className='grid'; grid.style.width=(m.width-m.leftCol)+'px'; grid.style.height=m.height+'px'; els.root.appendChild(grid);
-    const bars = document.createElement('div'); bars.className='bars'; bars.style.width=(m.width-m.leftCol)+'px'; bars.style.height=m.height+'px'; els.root.appendChild(bars);
-
-    // Filas y etiquetas
-    tasks.forEach((t,idx)=>{
-      const hideByCheck = disabledPhases.includes(t.phase);
-      const hideBySelect = selPhase!=='all' && t.phase!==selPhase;
-      const hideBySearch = query && !(`${t.name} ${t.deliverable} ${t.owners}`.toLowerCase().includes(query));
-      const hidden = hideByCheck || hideBySelect || hideBySearch;
-
-      const row = document.createElement('div'); row.className='row-label'; row.style.top=(idx*32)+'px'; row.style.position='absolute'; row.textContent = `${t.name}`; if(hidden) row.style.opacity=.25; labels.appendChild(row);
-
-      const gRow = document.createElement('div'); gRow.className='grid-row'; gRow.style.top=(idx*32)+'px'; gRow.style.left='0'; gRow.style.right='0'; gRow.style.height='32px'; if(hidden) gRow.style.opacity=.25; grid.appendChild(gRow);
-
-      // barra o hito (en la capa de barras)
-      const start = parse(t.start); const end = parse(t.end);
-      const startDays = Math.max(0, Math.floor((start - chartStart)/DAY));
-      const endDays   = Math.max(0, Math.floor((end   - chartStart)/DAY));
-      const x = startDays * m.dayWidth; const w = Math.max( (endDays - startDays + 1) * m.dayWidth, 8);
-      const y = idx*32 + 7;
-
-      if(t.type === 'milestone'){
-        const ms = document.createElement('div'); ms.className='milestone';
-        ms.style.left = (m.leftCol + x) + 'px'; ms.style.top = (y+4)+'px';
-        ms.setAttribute('data-id', t.id);
-        if(hidden) ms.style.opacity=.25;
-        bars.appendChild(ms);
-        ms.addEventListener('mouseenter', (e)=> showTip(e, t));
-        ms.addEventListener('mouseleave', hideTip);
-        ms.addEventListener('click', ()=> showDetails(t));
-      } else {
-        const bar = document.createElement('div'); bar.className='bar';
-        bar.style.left = (m.leftCol + x) + 'px'; bar.style.top = y+'px'; bar.style.width = w+'px';
-        // mapear fase a paleta
-        const phMap = {
-          '1. Planificación':'1. Planificación',
-          '2. Diseño':'2. Diseño',
-          '3. Desarrollo':'3. Desarrollo',
-          '4. Capacitación':'4. Capacitación',
-          '5. Piloto':'5. Piloto',
-          '6. Ajustes':'6. Ajustes',
-          '7. Expansión':'7. Expansión',
-          '8. Evaluación':'8. Evaluación',
-        };
-        bar.dataset.phase = phMap[t.phase] || '1. Planificación';
-        bar.textContent = w>140 ? t.name : '';
-        if(hidden) bar.classList.add('dim');
-        bar.setAttribute('data-id', t.id);
-        bars.appendChild(bar);
-        bar.addEventListener('mouseenter', (e)=> showTip(e, t));
-        bar.addEventListener('mouseleave', hideTip);
-        bar.addEventListener('click', ()=> showDetails(t));
-      }
-    });
-
-    // líneas verticales de la grilla según zoom
-    if(state.zoom==='month'){
-      monthsBetween(chartStart, chartEnd).forEach((d)=>{
-        const x = Math.max(0, Math.floor((d - chartStart)/DAY)) * m.dayWidth;
-        const gl = document.createElement('div'); gl.className='grid-line'; gl.style.left = (x+m.leftCol)+'px'; grid.appendChild(gl);
-      });
-    } else {
-      let ws = weekStart(chartStart);
-      while(ws <= chartEnd){
-        const x = Math.max(0, Math.floor((ws - chartStart)/DAY)) * m.dayWidth;
-        const gl = document.createElement('div'); gl.className='grid-line'; gl.style.left = (x+m.leftCol)+'px'; grid.appendChild(gl);
-        ws.setDate(ws.getDate()+7);
-      }
-    }
-
-    // línea de hoy
-    const todayX = clamp( Math.floor((today - chartStart)/DAY) * m.dayWidth, 0, (m.width-m.leftCol) );
-    const tl = document.createElement('div'); tl.className='today-line'; tl.style.left = (m.leftCol + todayX)+'px'; els.root.appendChild(tl);
-
-    renderTimescale(m);
-  }
-
-  function showTip(ev, t){
-    const box = els.tooltip;
-    const dur = dateDiffDays(parse(t.start), parse(t.end));
-    box.innerHTML = `<strong>${t.name}</strong><br>${t.phase}<br>${t.start} → ${t.end} · ${dur} día${dur!==1?'s':''}<br>Resp.: ${t.owners}`;
-    const r = 10;
-    box.style.left = (ev.clientX + 12) + 'px';
-    box.style.top  = (ev.clientY + 12) + 'px';
-    box.style.display = 'block';
-  }
-  function hideTip(){ els.tooltip.style.display='none'; }
-
-  function showDetails(t){
-    const dur = dateDiffDays(parse(t.start), parse(t.end));
-    const deps = t.deps && t.deps.length ? t.deps.join(', ') : '—';
-    els.details.innerHTML = `
-      <h2>${t.name}</h2>
-      <p>${t.phase}</p>
-      <div class="dl">
-        <div><strong>Fechas:</strong> ${t.start} → ${t.end} (${dur} día${dur!==1?'s':''})</div>
-        <div><strong>Responsables:</strong> ${t.owners}</div>
-        <div><strong>Entregable:</strong> ${t.deliverable || '—'}</div>
-        <div><strong>Dependencias:</strong> ${deps}</div>
-        <div><strong>ID:</strong> ${t.id}</div>
-      </div>
-    `;
-  }
-
-  // ======= Eventos UI =======
-  els.search.addEventListener('input', ()=> render());
-  els.zoom.addEventListener('change', (e)=>{ state.zoom = e.target.value; render(); });
-  els.phaseFilter.addEventListener('change', ()=> render());
-  els.btnReset.addEventListener('click', ()=>{
-    els.search.value=''; els.zoom.value='month'; state.zoom='month'; els.phaseFilter.value='all';
-    els.phaseChecks.querySelectorAll('input').forEach(ch=> ch.checked=true);
-    render();
-    els.wrapper.scrollLeft = 0;
-  });
-  els.btnPrint.addEventListener('click', ()=> window.print());
-
-  // Exportar a PDF con html2canvas + jsPDF (si están disponibles); si no, sugiere imprimir
-  els.btnExportPdf.addEventListener('click', async ()=>{
-    const area = document.getElementById('ganttWrapper');
-    const tryCdn = (p)=> new Promise((resolve)=> setTimeout(resolve, p));
-    try{
-      if(!(window.jspdf && window.html2canvas)) throw new Error('CDN no cargado');
-      const { jsPDF } = window.jspdf;
-      const canvas = await window.html2canvas(area, {scale:2, backgroundColor:'#ffffff'});
-      const img = canvas.toDataURL('image/png');
-      const pdf = new jsPDF({orientation:'landscape', unit:'pt', format:'a4'});
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const imgW = pageW-40; const imgH = canvas.height * (imgW / canvas.width);
-      const y = (pageH - imgH)/2; // centrado vertical
-      pdf.addImage(img, 'PNG', 20, Math.max(20,y), imgW, imgH);
-      pdf.setFontSize(10);
-      pdf.text('Voces que Avanzan con LectorIA — Carta Gantt (2025)', 20, 16);
-      pdf.save('Gantt_VocesQueAvanzan_2025.pdf');
-    }catch(err){
-      alert('No se pudo usar la exportación directa. Usa "Imprimir / Guardar como PDF".');
-      console.warn(err);
-    }
-  });
-
-  // Inicializar
-  render();
-  // Centra la vista aproximando a la fecha actual
-  setTimeout(()=>{
-    const m = measure();
-    const todayX = Math.floor((today - chartStart)/DAY) * m.dayWidth;
-    els.wrapper.scrollLeft = Math.max(0, todayX - 200);
-  }, 50);
-  </script>
-
-  <!-- CDNs opcionales para exportar a PDF (requieren internet al abrir el archivo) -->
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" integrity="sha256-vTq0b8cQFf8h3nTg0+X3+qgWQdJ7d/lIhFct7xq3rWk=" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" integrity="sha256-z0gR2mcz0r2f5QeSgJ7+Hq5n3uTo4Q1/6XoKAlM4vSg=" crossorigin="anonymous"></script>
 </body>
 </html>
-
