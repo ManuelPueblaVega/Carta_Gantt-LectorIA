@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carta Gantt Interactiva - Voces que Avanzan con LectorIA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            user-select: none;
+        }
+        .gantt-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 0;
+        }
+        .gantt-task-bar {
+            position: absolute;
+            height: 70%;
+            top: 50%;
+            transform: translateY(-50%);
+            border-radius: 6px;
+            transition: box-shadow 0.2s ease-in-out;
+            cursor: grab;
+            border: 1px solid rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            overflow: hidden;
+            color: white;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .gantt-task-bar:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+            z-index: 10;
+        }
+        .gantt-task-bar.dragging {
+            cursor: grabbing;
+            opacity: 0.8;
+            z-index: 20;
+        }
+        .resize-handle {
+            width: 8px;
+            height: 100%;
+            position: absolute;
+            top: 0;
+        }
+        .resize-handle.left { left: 0; cursor: ew-resize; }
+        .resize-handle.right { right: 0; cursor: ew-resize; }
+        .task-name {
+            padding: 0 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        #drag-tooltip, #gantt-tooltip {
+            position: fixed;
+            background-color: #1f2937;
+            color: white;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            pointer-events: none;
+            z-index: 9999;
+            display: none;
+            white-space: nowrap;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        #gantt-tooltip strong {
+            font-weight: 600;
+            color: #93c5fd; /* light blue */
+        }
+        .timeline-background {
+            position: absolute;
+            top: 48px; /* height of month header */
+            left: 0;
+            width: 100%;
+            height: calc(100% - 48px);
+            display: grid;
+            overflow: hidden;
+            z-index: -1;
+        }
+        .day-line, .weekend-line, .today-marker {
+            height: 100%;
+            box-sizing: border-box;
+        }
+        .day-line { border-right: 1px solid #e5e7eb; }
+        .weekend-line { background-color: rgba(0,0,0,0.03); }
+        .today-marker {
+            position: absolute;
+            width: 2px;
+            height: 100%;
+            background-color: #ef4444; /* red-500 */
+            z-index: 1;
+            top: 0;
+        }
+        .today-marker::after {
+            content: 'Hoy';
+            position: absolute;
+            top: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #ef4444;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        .phase-header { cursor: pointer; position: sticky; left: 0; z-index: 5;}
+        .task-row { transition: all 0.3s ease-out; overflow: hidden; }
+        .modal-enter { animation: fadeIn 0.3s ease-out forwards; }
+        .modal-leave { animation: fadeOut 0.3s ease-in forwards; }
+        .modal-content-enter { animation: scaleUp 0.3s ease-out forwards; }
+        .modal-content-leave { animation: scaleDown 0.3s ease-in forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes scaleUp { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes scaleDown { from { transform: scale(1); opacity: 1; } to { transform: scale(0.95); opacity: 0; } }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+        <header class="p-6 border-b border-gray-200">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800">Voces que Avanzan con LectorIA</h1>
+                    <p class="text-md text-gray-600 mt-1">A cargo de: <span class="font-semibold">Manuel Puebla</span></p>
+                </div>
+                <button id="download-pdf-btn" class="mt-4 md:mt-0 bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 px-4 rounded-lg inline-flex items-center transition-colors disabled:opacity-50 disabled:cursor-wait">
+                    <i data-lucide="download" class="w-4 h-4 mr-2"></i>
+                    <span>Descargar PDF</span>
+                </button>
+            </div>
+        </header>
+
+        <div id="gantt-outer-container" class="w-full overflow-x-auto">
+            <div id="gantt-container" class="p-4 relative">
+                <!-- El Gantt Chart se generará aquí -->
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center text-sm text-gray-500 py-4 mt-8">
+        Colegio Cree Cerro Navia 2025
+    </footer>
+    
+    <div id="drag-tooltip"></div>
+    <div id="gantt-tooltip"></div>
+
+    <!-- Modal para detalles de la tarea -->
+    <div id="task-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-50">
+        <div id="modal-content" class="bg-white rounded-lg shadow-xl w-full max-w-lg">
+            <div class="p-6 border-b flex justify-between items-center">
+                <h3 id="modal-title" class="text-xl font-semibold text-gray-800"></h3>
+                <button id="modal-close" class="text-gray-500 hover:text-gray-800"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div id="modal-body" class="p-6 space-y-4 text-gray-700"></div>
+        </div>
+    </div>
+
+    <script>
+        // Data and State
+        const projectData = [ { phase: "1. Planificación y Diseño", tasks: [ { id: "1.1", name: "Conformación final del equipo", responsible: "Docente Coordinador", start: "2025-10-01", end: "2025-10-10", deliverable: "Acta de constitución del proyecto." }, { id: "1.2", name: "Definición de requerimientos", responsible: "Equipo Docente, Soporte Tec.", start: "2025-10-13", end: "2025-10-31", deliverable: "Documento de Especificaciones Funcionales." }, { id: "1.3", name: "Selección de plataforma/proveedor", responsible: "Docente Coordinador", start: "2025-11-03", end: "2025-11-14", deliverable: "Decisión tecnológica documentada." }, { id: "1.4", name: "Diseño de UI/UX (mockups)", responsible: "Soporte Tec., Equipo Docente", start: "2025-11-17", end: "2025-11-28", deliverable: "Prototipo/Wireframes de la aplicación." }, { id: "1.5", name: "Diseño de informes y métricas", responsible: "Equipo Docente", start: "2025-12-01", end: "2025-12-12", deliverable: "Plantillas de informes para cada actor." } ] }, { phase: "2. Desarrollo Técnico", tasks: [ { id: "2.1", name: "Configuración del entorno", responsible: "Soporte Tecnológico", start: "2025-12-15", end: "2025-12-31", deliverable: "Entorno de desarrollo funcional." }, { id: "2.2", name: "Desarrollo del backend", responsible: "Soporte Tecnológico", start: "2026-01-02", end: "2026-01-31", deliverable: "Módulos de usuario operativos." }, { id: "2.3", name: "Integración del motor de IA", responsible: "Soporte Tecnológico", start: "2026-02-01", end: "2026-03-13", deliverable: "API de IA integrada y probada." }, { id: "2.4", name: "Entrenamiento inicial del modelo", responsible: "Soporte Tecnológico", start: "2026-03-16", end: "2026-03-27", deliverable: "Modelo de IA ajustado." }, { id: "2.5", name: "Desarrollo del frontend", responsible: "Soporte Tecnológico", start: "2026-04-01", end: "2026-04-30", deliverable: "Interfaces visuales funcionales." }, { id: "2.6", name: "Módulo de informes automáticos", responsible: "Soporte Tecnológico", start: "2026-05-04", end: "2026-05-15", deliverable: "Generación de informes en PDF/web." }, { id: "2.7", name: "Implementación funcionalidad offline", responsible: "Soporte Tecnológico", start: "2026-05-18", end: "2026-05-29", deliverable: "Sincronización offline-online completa." }, { id: "2.8", name: "Pruebas internas de calidad (QA)", responsible: "Soporte Tecnológico", start: "2026-06-01", end: "2026-06-12", deliverable: "Versión Beta Funcional de LectorIA." } ] }, { phase: "3. Pilotaje y Retroalimentación", tasks: [ { id: "3.1", name: "Selección curso piloto", responsible: "Docente Coordinador", start: "2026-06-15", end: "2026-06-19", deliverable: "Curso piloto definido y notificado." }, { id: "3.2", name: "Capacitación a piloto", responsible: "Equipo Docente", start: "2026-06-22", end: "2026-06-26", deliverable: "Sesiones de capacitación realizadas." }, { id: "3.3", name: "Ejecución del plan piloto", responsible: "Docentes Colaboradores", start: "2026-06-29", end: "2026-08-21", deliverable: "Piloto en marcha." }, { id: "3.4", name: "Recolección de feedback", responsible: "Docente Coordinador", start: "2026-08-01", end: "2026-08-28", deliverable: "Datos de retroalimentación recopilados." } ] }, { phase: "4. Ajustes y Lanzamiento", tasks: [ { id: "4.1", name: "Análisis de retroalimentación", responsible: "Equipo Completo", start: "2026-08-31", end: "2026-09-04", deliverable: "Informe de Resultados del Pilotaje." }, { id: "4.2", name: "Implementación de mejoras", responsible: "Soporte Tecnológico", start: "2026-09-07", end: "2026-09-25", deliverable: "Versión 1.0 de LectorIA (Estable)." }, { id: "4.3", name: "Preparación material de capacitación", responsible: "Equipo Docente", start: "2026-09-28", end: "2026-10-02", deliverable: "Manuales y videotutoriales listos." } ] }, { phase: "5. Despliegue y Expansión", tasks: [ { id: "5.1", name: "Capacitación a docentes", responsible: "Docente Coordinador", start: "2026-10-05", end: "2026-10-16", deliverable: "Docentes del ciclo capacitados." }, { id: "5.2", name: "Lanzamiento oficial", responsible: "Equipo Completo", start: "2026-10-19", end: "2026-12-31", deliverable: "Lanzamiento oficial en el colegio." }, { id: "5.3", name: "Monitoreo y soporte continuo", responsible: "Soporte Tec., Equipo Docente", start: "2026-10-19", end: "2026-12-31", deliverable: "Canal de soporte activo." } ] }, { phase: "6. Evaluación de Impacto", tasks: [ { id: "6.1", name: "Medición final de indicadores", responsible: "Docente Coordinador", start: "2026-12-01", end: "2026-12-15", deliverable: "Datos de impacto recopilados." }, { id: "6.2", name: "Encuestas de satisfacción", responsible: "Docentes Colaboradores", start: "2026-12-01", end: "2026-12-15", deliverable: "Nivel de satisfacción medido." }, { id: "6.3", name: "Elaboración del informe final", responsible: "Docente Coordinador", start: "2026-12-18", end: "2026-12-29", deliverable: "Informe Final de Impacto del Proyecto." } ] } ];
+        let projectStartDate, projectEndDate, totalProjectDays, timelineWidth, pixelsPerDay;
+        const ganttContainer = document.getElementById('gantt-container');
+        const ganttTooltip = document.getElementById('gantt-tooltip');
+
+        // Date Utils
+        const parseDate = (str) => new Date(str + 'T00:00:00');
+        const diffDays = (d1, d2) => Math.ceil(Math.abs(d1 - d2) / (1000 * 60 * 60 * 24));
+        const addDays = (date, days) => { const result = new Date(date); result.setDate(result.getDate() + days); return result; };
+        const formatDate = (date) => date.toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        const dateToString = (date) => date.toISOString().split('T')[0];
+
+        function renderGantt() {
+            ganttContainer.innerHTML = '';
+            
+            projectStartDate = new Date('3000-01-01');
+            projectEndDate = new Date('2000-01-01');
+            projectData.forEach(p => p.tasks.forEach(t => {
+                const start = parseDate(t.start);
+                const end = parseDate(t.end);
+                if (start < projectStartDate) projectStartDate = start;
+                if (end > projectEndDate) projectEndDate = end;
+            }));
+
+            projectEndDate = addDays(projectEndDate, 30);
+            totalProjectDays = diffDays(projectStartDate, projectEndDate);
+            
+            const ganttGrid = document.createElement('div');
+            ganttGrid.className = 'gantt-grid min-w-[1400px] border-l border-gray-200';
+            const taskListDiv = document.createElement('div');
+            taskListDiv.className = 'border-r border-t border-gray-200 bg-white';
+            const timelineDiv = document.createElement('div');
+            timelineDiv.id = 'timeline';
+            timelineDiv.className = 'relative border-t border-gray-200';
+            
+            // Month Header
+            const monthHeader = document.createElement('div');
+            monthHeader.className = 'flex h-12 sticky top-0 bg-white z-10 border-b border-gray-200';
+            let currentDate = new Date(projectStartDate); currentDate.setDate(1);
+            while (currentDate <= projectEndDate) {
+                const monthDiv = document.createElement('div');
+                const daysInMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0).getDate();
+                const widthPercentage = (daysInMonth / totalProjectDays) * 100;
+                monthDiv.className = 'flex-shrink-0 border-r border-gray-200 text-center py-3';
+                monthDiv.style.width = `${widthPercentage}%`;
+                monthDiv.innerHTML = `<span class="text-sm font-semibold text-gray-600">${currentDate.toLocaleString('es-CL', { month: 'long' })} '${currentDate.getFullYear().toString().slice(-2)}</span>`;
+                monthHeader.appendChild(monthDiv);
+                currentDate.setMonth(currentDate.getMonth() + 1);
+            }
+            timelineDiv.appendChild(monthHeader);
+
+            const phaseColors = [ 'bg-gradient-to-r from-sky-500 to-sky-600', 'bg-gradient-to-r from-emerald-500 to-emerald-600', 'bg-gradient-to-r from-amber-500 to-amber-600', 'bg-gradient-to-r from-indigo-500 to-indigo-600', 'bg-gradient-to-r from-pink-500 to-pink-600', 'bg-gradient-to-r from-teal-500 to-teal-600' ];
+            
+            projectData.forEach((phase, phaseIndex) => {
+                const phaseHeader = document.createElement('div');
+                phaseHeader.className = 'phase-header flex justify-between items-center p-3 bg-gray-50 hover:bg-gray-100 border-b border-gray-200 transition-colors';
+                phaseHeader.innerHTML = `<h3 class="font-bold text-gray-700">${phase.phase}</h3><i data-lucide="chevron-down" class="chevron-icon w-5 h-5 transition-transform"></i>`;
+                taskListDiv.appendChild(phaseHeader);
+
+                const phaseTimelineRow = document.createElement('div');
+                phaseTimelineRow.className = 'h-[57px] bg-gray-50 border-b border-gray-200';
+                timelineDiv.appendChild(phaseTimelineRow);
+                
+                const taskListWrapper = document.createElement('div');
+                const timelineWrapper = document.createElement('div');
+                
+                phase.tasks.forEach(task => {
+                    const start = parseDate(task.start);
+                    const end = parseDate(task.end);
+                    const offsetDays = diffDays(projectStartDate, start);
+                    const durationDays = diffDays(start, end) + 1;
+
+                    const taskRow = document.createElement('div');
+                    taskRow.className = 'task-row flex items-center p-3 h-12 border-b border-gray-200';
+                    taskRow.innerHTML = `<p class="text-sm text-gray-600 truncate">${task.id}. ${task.name}</p>`;
+                    taskListWrapper.appendChild(taskRow);
+
+                    const taskTimelineRow = document.createElement('div');
+                    taskTimelineRow.className = 'task-row relative h-12 border-b border-gray-200';
+                    
+                    const taskBar = document.createElement('div');
+                    taskBar.id = `task-${task.id}`;
+                    taskBar.className = `gantt-task-bar ${phaseColors[phaseIndex % phaseColors.length]}`;
+                    taskBar.style.left = `${(offsetDays / totalProjectDays) * 100}%`;
+                    taskBar.style.width = `${(durationDays / totalProjectDays) * 100}%`;
+                    
+                    // Show text only if bar is wide enough
+                    const barWidthPx = (durationDays / totalProjectDays) * timelineWidth;
+                    const taskNameHTML = barWidthPx > 100 ? `<span class="task-name">${task.name}</span>` : '';
+
+                    taskBar.innerHTML = `<div class="resize-handle left"></div> ${taskNameHTML} <div class="resize-handle right"></div>`;
+                    
+                    taskBar.addEventListener('mousedown', (e) => handleMouseDown(e, task));
+                    taskBar.addEventListener('mouseenter', (e) => showGanttTooltip(e, task));
+                    taskBar.addEventListener('mouseleave', hideGanttTooltip);
+                    taskBar.addEventListener('mousemove', (e) => {
+                        ganttTooltip.style.left = `${e.clientX + 15}px`;
+                        ganttTooltip.style.top = `${e.clientY + 15}px`;
+                    });
+
+                    taskTimelineRow.appendChild(taskBar);
+                    timelineWrapper.appendChild(taskTimelineRow);
+                });
+
+                taskListDiv.appendChild(taskListWrapper);
+                timelineDiv.appendChild(timelineWrapper);
+                phaseHeader.addEventListener('click', () => {
+                    const icon = phaseHeader.querySelector('.chevron-icon');
+                    icon.classList.toggle('rotate-180');
+                    taskListWrapper.classList.toggle('hidden');
+                    timelineWrapper.classList.toggle('hidden');
+                });
+            });
+
+            ganttGrid.appendChild(taskListDiv);
+            ganttGrid.appendChild(timelineDiv);
+            ganttContainer.appendChild(ganttGrid);
+            drawTimelineBackground(timelineDiv);
+            lucide.createIcons();
+            
+            setTimeout(() => {
+                const timelineEl = document.getElementById('timeline');
+                if (timelineEl) {
+                    timelineWidth = timelineEl.offsetWidth;
+                    pixelsPerDay = timelineWidth / totalProjectDays;
+                }
+            }, 0);
+        }
+
+        function drawTimelineBackground(timelineDiv) {
+            const background = document.createElement('div');
+            background.className = 'timeline-background';
+            background.style.gridTemplateColumns = `repeat(${totalProjectDays}, 1fr)`;
+            
+            let date = new Date(projectStartDate);
+            for (let i = 0; i < totalProjectDays; i++) {
+                const day = date.getDay();
+                const el = document.createElement('div');
+                if (day === 0 || day === 6) {
+                    el.className = 'weekend-line';
+                } else {
+                    el.className = 'day-line';
+                }
+                background.appendChild(el);
+                date.setDate(date.getDate() + 1);
+            }
+            timelineDiv.prepend(background);
+
+            // Today Marker
+            const today = new Date();
+            if (today >= projectStartDate && today <= projectEndDate) {
+                const offset = diffDays(projectStartDate, today);
+                const marker = document.createElement('div');
+                marker.className = 'today-marker';
+                marker.style.left = `${(offset / totalProjectDays) * 100}%`;
+                timelineDiv.appendChild(marker);
+            }
+        }
+        
+        window.addEventListener('resize', () => {
+            const timelineEl = document.getElementById('timeline');
+            if (timelineEl) {
+               timelineWidth = timelineEl.offsetWidth;
+               pixelsPerDay = timelineWidth / totalProjectDays;
+               renderGantt(); // Re-render to adjust text visibility
+            }
+        });
+
+        // Drag and Resize Logic
+        let currentTask = null, action = null, startX = 0, initialLeft = 0, initialWidth = 0;
+        const dragTooltip = document.getElementById('drag-tooltip');
+
+        function handleMouseDown(e, task) {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            hideGanttTooltip();
+            
+            currentTask = task;
+            startX = e.clientX;
+            const taskEl = document.getElementById(`task-${task.id}`);
+            initialLeft = taskEl.offsetLeft;
+            initialWidth = taskEl.offsetWidth;
+            taskEl.classList.add('dragging');
+
+            action = e.target.classList.contains('resize-handle') ? (e.target.classList.contains('left') ? 'resize-left' : 'resize-right') : 'drag';
+            
+            dragTooltip.style.display = 'block';
+            updateDragTooltip(e.clientX, e.clientY);
+
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', handleMouseUp);
+        }
+
+        function handleMouseMove(e) {
+            if (!currentTask) return;
+            const dx = e.clientX - startX;
+            const taskEl = document.getElementById(`task-${currentTask.id}`);
+
+            if (action === 'drag') {
+                taskEl.style.left = `${initialLeft + dx}px`;
+            } else if (action === 'resize-right') {
+                taskEl.style.width = `${Math.max(pixelsPerDay, initialWidth + dx)}px`;
+            } else if (action === 'resize-left') {
+                const newLeft = initialLeft + dx;
+                const newWidth = Math.max(pixelsPerDay, initialWidth - dx);
+                taskEl.style.left = `${newLeft}px`;
+                taskEl.style.width = `${newWidth}px`;
+            }
+            updateDragTooltip(e.clientX, e.clientY);
+        }
+
+        function handleMouseUp(e) {
+            if (!currentTask) return;
+            const taskEl = document.getElementById(`task-${currentTask.id}`);
+            taskEl.classList.remove('dragging');
+
+            const dx = e.clientX - startX;
+            const daysChanged = Math.round(dx / pixelsPerDay);
+            const taskData = projectData.flatMap(p => p.tasks).find(t => t.id === currentTask.id);
+
+            if (action === 'drag') {
+                taskData.start = dateToString(addDays(parseDate(taskData.start), daysChanged));
+                taskData.end = dateToString(addDays(parseDate(taskData.end), daysChanged));
+            } else if (action === 'resize-right') {
+                const newEnd = addDays(parseDate(taskData.end), daysChanged);
+                if (newEnd >= parseDate(taskData.start)) taskData.end = dateToString(newEnd);
+            } else if (action === 'resize-left') {
+                const newStart = addDays(parseDate(taskData.start), daysChanged);
+                if (newStart <= parseDate(taskData.end)) taskData.start = dateToString(newStart);
+            }
+            
+            dragTooltip.style.display = 'none';
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+            currentTask = null; action = null;
+            renderGantt();
+        }
+        
+        function updateDragTooltip(clientX, clientY) {
+            const taskEl = document.getElementById(`task-${currentTask.id}`);
+            const leftPx = parseFloat(taskEl.style.left);
+            const widthPx = parseFloat(taskEl.style.width);
+            const startDays = Math.round(leftPx / pixelsPerDay);
+            const durationDays = Math.round(widthPx / pixelsPerDay);
+            const newStart = addDays(projectStartDate, startDays);
+            const newEnd = addDays(newStart, durationDays - 1);
+            dragTooltip.innerHTML = `${formatDate(newStart)} - ${formatDate(newEnd)}`;
+            dragTooltip.style.left = `${clientX + 15}px`;
+            dragTooltip.style.top = `${clientY + 15}px`;
+        }
+        
+        // Tooltip Logic
+        function showGanttTooltip(e, task) {
+             if (currentTask) return; // Don't show if dragging
+             const start = formatDate(parseDate(task.start));
+             const end = formatDate(parseDate(task.end));
+             const duration = diffDays(parseDate(task.start), parseDate(task.end)) + 1;
+             ganttTooltip.innerHTML = `<strong>${task.name}</strong><br>${start} - ${end} (${duration} días)`;
+             ganttTooltip.style.display = 'block';
+             ganttTooltip.style.left = `${e.clientX + 15}px`;
+             ganttTooltip.style.top = `${e.clientY + 15}px`;
+        }
+        function hideGanttTooltip() {
+            ganttTooltip.style.display = 'none';
+        }
+
+        // Modal Logic
+        const modal = document.getElementById('task-modal'), modalContent = document.getElementById('modal-content'), modalTitle = document.getElementById('modal-title'), modalBody = document.getElementById('modal-body'), modalClose = document.getElementById('modal-close');
+        function showTaskModal(task) {
+             const start = parseDate(task.start), end = parseDate(task.end);
+             modalTitle.textContent = `${task.id}. ${task.name}`;
+             modalBody.innerHTML = `<p><strong><i data-lucide="user" class="inline w-4 h-4 mr-2 text-gray-500"></i>Responsable:</strong> ${task.responsible}</p> <p><strong><i data-lucide="calendar" class="inline w-4 h-4 mr-2 text-gray-500"></i>Fecha de Inicio:</strong> ${formatDate(start)}</p> <p><strong><i data-lucide="calendar-check" class="inline w-4 h-4 mr-2 text-gray-500"></i>Fecha de Término:</strong> ${formatDate(end)}</p> <p><strong><i data-lucide="hourglass" class="inline w-4 h-4 mr-2 text-gray-500"></i>Duración:</strong> ${diffDays(start, end) + 1} días</p> <p class="mt-4 pt-4 border-t"><strong><i data-lucide="check-circle" class="inline w-4 h-4 mr-2 text-gray-500"></i>Entregable Clave:</strong> ${task.deliverable}</p>`;
+             lucide.createIcons();
+             modal.classList.remove('hidden'); modal.classList.add('modal-enter'); modalContent.classList.add('modal-content-enter');
+        }
+        function hideModal() {
+             modal.classList.add('modal-leave'); modalContent.classList.add('modal-content-leave');
+             setTimeout(() => { modal.classList.add('hidden'); modal.classList.remove('modal-enter', 'modal-leave'); modalContent.classList.remove('modal-content-enter', 'modal-content-leave'); }, 300);
+        }
+        modalClose.addEventListener('click', hideModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) hideModal(); });
+        
+        // PDF Download Logic
+        document.getElementById('download-pdf-btn').addEventListener('click', () => {
+            const btn = document.getElementById('download-pdf-btn');
+            const btnSpan = btn.querySelector('span');
+            btnSpan.textContent = 'Generando...';
+            btn.disabled = true;
+            
+            const collapsedHeaders = [...document.querySelectorAll('.chevron-icon.rotate-180')];
+            collapsedHeaders.forEach(icon => icon.parentElement.click());
+
+            setTimeout(() => {
+                const { jsPDF } = window.jspdf;
+                html2canvas(ganttContainer, { scale: 2, useCORS: true, logging: false, width: ganttContainer.scrollWidth, height: ganttContainer.scrollHeight })
+                .then(canvas => {
+                    const imgData = canvas.toDataURL('image/png');
+                    const pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [canvas.width, canvas.height] });
+                    pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+                    pdf.save('Carta_Gantt_LectorIA.pdf');
+                    
+                    collapsedHeaders.forEach(icon => icon.parentElement.click());
+                    btnSpan.textContent = 'Descargar PDF';
+                    btn.disabled = false;
+                }).catch(err => {
+                    console.error("Error al generar PDF:", err);
+                    alert("Hubo un error al generar el PDF.");
+                    btnSpan.textContent = 'Descargar PDF';
+                    btn.disabled = false;
+                });
+            }, 500);
+        });
+
+        // Initial Load
+        document.addEventListener('DOMContentLoaded', () => { renderGantt(); lucide.createIcons(); });
+    </script>
+</body>
+</html>
+
