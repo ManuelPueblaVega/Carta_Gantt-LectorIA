@@ -3,513 +3,505 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Gantt – Voces que Avanzan con LectorIA</title>
+  <title>Carta Gantt – Voces que Avanzan con LectorIA (2025)</title>
   <style>
     :root{
-      --bg:#0b0f14;           /* fondo oscuro elegante */
-      --panel:#11161d;        /* paneles */
-      --ink:#e8eef6;          /* texto principal */
-      --muted:#9fb0c6;        /* texto secundario */
-      --line:#233142;         /* líneas/grillas */
-      --accent:#6ee7ff;       /* acento celeste */
-      --accent-2:#9cffac;     /* acento secundario */
-      --danger:#ff7080;
-      --ok:#7ee787;
-      --shadow:0 8px 20px rgba(0,0,0,.35);
-      --radius:16px;
-      --pad:16px;
-      --pxPerDay:2.2; /* valor inicial, modificable por UI */
-      --rowH:44px;            /* alto por fila */
+      --bg:#0f172a;          /* slate-900 */
+      --panel:#111827;       /* gray-900 */
+      --surface:#0b1223;
+      --ink:#e5e7eb;         /* gray-200 */
+      --muted:#9ca3af;       /* gray-400 */
+      --primary:#60a5fa;     /* blue-400 */
+      --accent:#34d399;      /* emerald-400 */
+      --warn:#f59e0b;        /* amber-500 */
+      --danger:#f87171;      /* red-400 */
+      --grid:#1f2937;        /* gray-800 */
+      --phase1:#7dd3fc;      /* sky-300 */
+      --phase2:#c4b5fd;      /* violet-300 */
+      --phase3:#fda4af;      /* rose-300 */
+      --phase4:#86efac;      /* green-300 */
+      --phase5:#fbcfe8;      /* pink-200 */
+      --phase6:#fde68a;      /* amber-200 */
+      --phase7:#93c5fd;      /* blue-300 */
+      --phase8:#bbf7d0;      /* green-200 */
+      --today:#fb7185;       /* rose-400 */
+      --milestone:#22d3ee;   /* cyan-400 */
     }
     *{box-sizing:border-box}
     html,body{height:100%}
-    body{
-      margin:0;
-      font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial;
-      color:var(--ink);
-      background:linear-gradient(180deg,#0b0f14 0%, #0b0f14 60%, #0d1219 100%);
-    }
-    header{
-      display:flex; gap:16px; align-items:center; justify-content:space-between;
-      padding:20px clamp(12px,3vw,28px);
-      position:sticky; top:0; z-index:50; backdrop-filter:saturate(1.2) blur(6px);
-      background:linear-gradient(180deg,rgba(13,18,25,.85),rgba(13,18,25,.55));
-      border-bottom:1px solid #13202d;
-    }
-    .title{
-      display:flex; align-items:center; gap:14px; flex-wrap:wrap;
-    }
-    .badge{font-weight:600; color:#0b1b24; background:var(--accent); padding:6px 10px; border-radius:999px}
-    .meta{color:var(--muted); font-size:12px}
-    .wrap{display:grid; grid-template-columns: 360px 1fr; gap:18px; padding:18px;}
-    @media (max-width:1100px){ .wrap{grid-template-columns:1fr} }
-    .card{background:var(--panel); border:1px solid #162230; border-radius:var(--radius); box-shadow:var(--shadow)}
-    .card h2{margin:0 0 8px 0; font-size:16px}
-    .card .body{padding:18px}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji","Segoe UI Emoji"}
+    header{padding:16px 20px;border-bottom:1px solid #1f2937;background:linear-gradient(180deg, #0b1223 0%, #0f172a 100%)}
+    header h1{margin:0;font-size:20px;letter-spacing:.2px}
+    header p{margin:6px 0 0;color:var(--muted);font-size:12.5px}
 
-    /* Sidebar */
-    .sidebar .field{display:flex; flex-direction:column; gap:6px; margin-bottom:12px}
-    .sidebar label{font-weight:600; color:#cfe0f4}
-    .sidebar input, .sidebar select, .sidebar textarea{
-      background:#0f141b; border:1px solid #1c2a3a; color:var(--ink);
-      border-radius:10px; padding:10px 12px; outline:none;
-    }
-    .sidebar textarea{min-height:74px; resize:vertical}
-    .row{display:grid; grid-template-columns:1fr 1fr; gap:12px}
-    .btns{display:flex; flex-wrap:wrap; gap:10px; margin-top:8px}
-    button, .btn{
-      background:#0f1c27; border:1px solid #203041; color:#d5e5f9; padding:10px 14px;
-      border-radius:12px; cursor:pointer; font-weight:600; display:inline-flex; align-items:center; gap:8px;
-      transition:transform .05s ease, background .2s ease, border-color .2s ease;
-    }
-    button:hover{background:#122434}
-    button:active{transform:translateY(1px)}
-    .btn-primary{background:linear-gradient(180deg,#1a4254,#143443); border-color:#1d556c}
-    .btn-primary:hover{background:linear-gradient(180deg,#20556b,#174052)}
-    .btn-danger{background:#2a1316; border-color:#502028; color:#ffd7dc}
-    .btn-danger:hover{background:#3a181d}
-    .btn-ghost{background:transparent; border-color:#2a3a4a}
+    .toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;padding:14px 20px;background:var(--panel);border-bottom:1px solid #1f2937}
+    .tool{display:flex;flex-direction:column;gap:6px}
+    .tool label{font-size:12px;color:var(--muted)}
+    .tool input[type="text"], .tool select{background:#0b1223;border:1px solid #1f2937;color:var(--ink);padding:8px 10px;border-radius:8px;min-width:180px}
+    .btn{appearance:none;border:1px solid #1f2937;background:#0b1223;color:var(--ink);padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:600;font-size:13px}
+    .btn:hover{border-color:#334155}
+    .btn.primary{background:linear-gradient(180deg,#1d4ed8,#1e40af);border-color:#1d4ed8}
+    .btn.accent{background:linear-gradient(180deg,#047857,#065f46);border-color:#065f46}
 
-    /* Timeline */
-    .timeline{padding:12px}
-    .toolbar{display:flex; gap:12px; align-items:center; justify-content:space-between; padding:10px 12px 0}
-    .toolbar .left, .toolbar .right{display:flex; gap:12px; align-items:center; flex-wrap:wrap}
+    .layout{display:grid;grid-template-columns: 320px 1fr;gap:0;height:calc(100% - 146px)}
+    .sidebar{border-right:1px solid #1f2937;background:#0b1223;overflow:auto}
+    .sidebar h3{margin:14px 16px 6px;font-size:13px;color:var(--muted);font-weight:600}
+    .filters{padding:8px 16px 16px;display:flex;flex-direction:column;gap:8px}
+    .filters label{display:flex;gap:10px;align-items:center;font-size:13px}
+    .legend{padding:10px 16px;border-top:1px solid #1f2937}
+    .legend .item{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:12.5px;color:var(--muted)}
+    .dot{width:14px;height:8px;border-radius:3px;display:inline-block}
 
-    .grid{
-      margin-top:10px; overflow:auto; border:1px solid #182534; border-radius:12px;
-      background:linear-gradient(180deg,#0f151c,#0f151c 60%, #101823);
-    }
-    .grid-inner{position:relative; min-width:720px}
-    .header{position:sticky; top:0; z-index:10; background:#0f151c; border-bottom:1px solid #1b2a3a}
-    .header-months{position:relative; height:36px}
-    .header-months .month{position:absolute; top:0; height:100%; border-right:1px solid #1c2a33; display:flex; align-items:center; padding-left:8px; color:#c7d7eb; font-weight:600}
+    .canvas-wrap{position:relative;overflow:auto;background:var(--surface)}
+    .timescale{position:sticky;top:0;background:#0b1223;border-bottom:1px solid #1f2937;z-index:5}
+    .timescale .row{display:flex;font-size:12px;color:var(--muted)}
+    .month, .week{border-right:1px solid #1f2937;text-align:center;padding:6px 0}
 
-    .rows{display:grid; grid-template-columns:320px 1fr}
-    .row-head{border-right:1px solid #1b2a3a; background:#101722}
-    .row-head .r{display:flex; align-items:center; gap:12px; height:var(--rowH); padding:0 10px; border-bottom:1px solid #152233}
-    .row-head .name{font-weight:600}
-    .row-head .owner{color:var(--muted); font-size:12px}
+    .gantt{position:relative}
+    .row-labels{position:sticky;left:0;z-index:4;background:linear-gradient(90deg,#0b1223 70%, transparent);border-right:1px solid #1f2937}
+    .row-label{height:32px;display:flex;align-items:center;padding:0 12px;border-bottom:1px dashed #1f2937;font-size:12.5px;white-space:nowrap}
+    .grid{position:absolute;left:320px;top:0;right:0;bottom:0}
+    .grid-line{position:absolute;top:0;bottom:0;border-right:1px solid var(--grid)}
+    .grid-row{position:absolute;left:0;right:0;border-bottom:1px dashed #1f2937;height:32px}
+    .today-line{position:absolute;top:0;bottom:0;width:2px;background:var(--today);opacity:.9}
 
-    .row-body{position:relative}
-    .row-body .r{height:var(--rowH); border-bottom:1px dashed #162536; position:relative}
-    .r .bar{position:absolute; top:8px; height:calc(var(--rowH) - 16px); border-radius:999px; display:flex; align-items:center; padding:0 12px; color:#0b1218; font-weight:700; letter-spacing:.1px; box-shadow:0 4px 10px rgba(0,0,0,.25); print-color-adjust:exact; -webkit-print-color-adjust:exact}
-    .r .bar .label{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+    .bars{position:absolute;left:320px;top:0}
+    .bar{position:absolute;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#0b1223;font-weight:700;font-size:11px;overflow:hidden;cursor:pointer;user-select:none}
+    .bar[data-phase="1. Planificación" ]{background:var(--phase1)}
+    .bar[data-phase="2. Diseño" ]{background:var(--phase2)}
+    .bar[data-phase="3. Desarrollo" ]{background:var(--phase3)}
+    .bar[data-phase="4. Capacitación" ]{background:var(--phase4)}
+    .bar[data-phase="5. Piloto" ]{background:var(--phase5);color:#111827}
+    .bar[data-phase="6. Ajustes" ]{background:var(--phase6);color:#111827}
+    .bar[data-phase="7. Expansión" ]{background:var(--phase7)}
+    .bar[data-phase="8. Evaluación" ]{background:var(--phase8);color:#111827}
+    .bar.dim{opacity:.25;filter:grayscale(.6)}
 
-    /* vertical guides */
-    .guides{position:absolute; inset:0; pointer-events:none}
-    .guides .v{position:absolute; top:0; bottom:0; width:1px; background:#172231}
-    .guides .v.bold{background:#26374a}
+    .milestone{position:absolute;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:14px solid var(--milestone);transform:translate(-8px,-2px);cursor:pointer}
 
-    /* Footer note */
-    .note{padding:10px 12px; color:#a8b9cf; font-size:12px}
+    .details{padding:14px 16px;border-top:1px solid #1f2937}
+    .details h2{margin:0 0 8px;font-size:16px}
+    .details p{margin:4px 0;color:var(--muted);font-size:13px}
+    .details .dl{margin-top:8px;font-size:13px}
+    .details .dl div{margin:6px 0}
 
-    /* Print styles */
+    .tooltip{position:fixed;pointer-events:none;background:#0b1223;border:1px solid #1f2937;padding:8px 10px;border-radius:8px;font-size:12px;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.35);display:none;z-index:20}
+
+    .footer{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-top:1px solid #1f2937;color:var(--muted);font-size:12px}
+
     @media print{
-      header, .sidebar, .toolbar .right, .note, .controls, .btns, .no-print{display:none !important}
-      body{background:#fff; color:#000}
-      .card{box-shadow:none; border:0}
-      .grid{border:0}
-      .header{position:relative}
-      .r .bar{color:#00141c}
+      header, .toolbar, .sidebar .filters, .footer, .btn.print-hide{display:none!important}
+      .layout{grid-template-columns:1fr}
+      .row-label{font-size:11px}
+      body{background:#fff;color:#000}
+      .canvas-wrap{background:#fff}
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="title">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v3H4V5a1 1 0 0 1 1-1Zm-1 6h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9Zm4 2v7m4-7v7m4-7v7" stroke="#9dd9ff" stroke-width="1.5"/></svg>
-      <div>
-        <div style="font-size:18px; font-weight:800; letter-spacing:.2px">Voces que Avanzan con LectorIA — Carta Gantt</div>
-        <div class="meta">Colegio CREE Cerro Navia · IVE 86% · Periodo sugerido: marzo–diciembre 2025</div>
-      </div>
-      <span class="badge">Interactivo</span>
-    </div>
-    <div class="right no-print" style="display:flex; gap:10px; align-items:center">
-      <button id="btnExport" class="btn-primary" title="Exportar a PDF (usa la función de impresión del navegador)">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 17h8v4H8v-4Zm0-6h8v4H8v-4Zm8-6H8v4h8V5Zm5 5h-2V6a2 2 0 0 0-2-2h-1V2H8v2H7a2 2 0 0 0-2 2v4H3v12h2v-2h14v2h2V10Z" fill="#d9f5ff"/></svg>
-        Exportar PDF
-      </button>
-      <button id="btnReset" class="btn-ghost" title="Restablecer al ejemplo por defecto">Restablecer</button>
-    </div>
+    <h1>Carta Gantt — Voces que Avanzan con LectorIA (Mar–Dic 2025)</h1>
+    <p>Colegio CREE Cerro Navia · IVE 86% · Equipo: Manuel Puebla (MP), Juan Pablo Dávila (JPD), Soporte Técnico (ST)</p>
   </header>
 
-  <div class="wrap">
-    <!-- Sidebar / Formulario -->
-    <aside class="sidebar card">
-      <div class="body">
-        <h2>Editor de fases</h2>
-        <div class="field">
-          <label for="taskSelect">Fase</label>
-          <select id="taskSelect"></select>
-        </div>
-        <div class="field">
-          <label for="name">Nombre</label>
-          <input id="name" placeholder="Ej. Fase 1. Planificación" />
-        </div>
-        <div class="row">
-          <div class="field">
-            <label for="owner">Responsable(s)</label>
-            <input id="owner" placeholder="Ej. Manuel Puebla, Juan Pablo Dávila" />
-          </div>
-          <div class="field">
-            <label for="color">Color</label>
-            <input id="color" type="color" value="#4fd1ff" />
-          </div>
-        </div>
-        <div class="row">
-          <div class="field">
-            <label for="start">Inicio</label>
-            <input id="start" type="date" />
-          </div>
-          <div class="field">
-            <label for="end">Término</label>
-            <input id="end" type="date" />
-          </div>
-        </div>
-        <div class="field">
-          <label for="deliver">Entregables</label>
-          <textarea id="deliver" placeholder="Describe hitos o entregables"></textarea>
-        </div>
-        <div class="field">
-          <label for="desc">Descripción</label>
-          <textarea id="desc" placeholder="Detalles breves de la fase"></textarea>
-        </div>
-        <div class="btns">
-          <button id="btnSave" class="btn-primary">Guardar cambios</button>
-          <button id="btnAdd">Añadir fase</button>
-          <button id="btnDup">Duplicar</button>
-          <button id="btnDel" class="btn-danger">Eliminar</button>
-        </div>
-        <hr style="border-color:#1c2a3a; opacity:.5; margin:16px 0"/>
-        <div class="row">
-          <div class="field">
-            <label for="zoom">Zoom temporal</label>
-            <input id="zoom" type="range" min="0.8" max="6" step="0.1" value="2.2"/>
-          </div>
-          <div class="field">
-            <label for="order">Orden</label>
-            <select id="order">
-              <option value="start">Por inicio</option>
-              <option value="end">Por término</option>
-              <option value="name">Alfabético</option>
-            </select>
-          </div>
-        </div>
-        <div class="btns">
-          <button id="btnSaveLocal">Guardar en este navegador</button>
-          <button id="btnClearLocal" class="btn-ghost">Borrar guardado</button>
-        </div>
-        <div class="btns">
-          <button id="btnExportJSON" class="btn-ghost">Exportar JSON</button>
-          <input id="importJSON" type="file" accept="application/json" style="display:none" />
-          <button id="btnImportJSON" class="btn-ghost">Importar JSON</button>
-        </div>
+  <section class="toolbar" aria-label="Controles">
+    <div class="tool">
+      <label for="search">Buscar tarea</label>
+      <input id="search" type="text" placeholder="Ej.: piloto, diseño, capacitación…" />
+    </div>
+    <div class="tool">
+      <label for="zoom">Zoom temporal</label>
+      <select id="zoom">
+        <option value="month">Meses (resumen)</option>
+        <option value="week">Semanas (detalle)</option>
+      </select>
+    </div>
+    <div class="tool">
+      <label for="phaseFilter">Filtrar por fase</label>
+      <select id="phaseFilter">
+        <option value="all">Todas</option>
+        <option>1. Planificación</option>
+        <option>2. Diseño</option>
+        <option>3. Desarrollo</option>
+        <option>4. Capacitación</option>
+        <option>5. Piloto</option>
+        <option>6. Ajustes</option>
+        <option>7. Expansión</option>
+        <option>8. Evaluación</option>
+      </select>
+    </div>
+    <div class="tool">
+      <label>&nbsp;</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="btnExportPdf">Descargar PDF</button>
+        <button class="btn" id="btnPrint">Imprimir / Guardar como PDF</button>
+        <button class="btn" id="btnReset">Restablecer vista</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="layout">
+    <aside class="sidebar">
+      <h3>Fases</h3>
+      <div class="filters" id="phaseChecks">
+        <!-- se llena por JS -->
+      </div>
+      <div class="legend">
+        <div class="item"><span class="dot" style="background:var(--phase1)"></span> 1. Planificación</div>
+        <div class="item"><span class="dot" style="background:var(--phase2)"></span> 2. Diseño</div>
+        <div class="item"><span class="dot" style="background:var(--phase3)"></span> 3. Desarrollo</div>
+        <div class="item"><span class="dot" style="background:var(--phase4)"></span> 4. Capacitación</div>
+        <div class="item"><span class="dot" style="background:var(--phase5)"></span> 5. Piloto</div>
+        <div class="item"><span class="dot" style="background:var(--phase6)"></span> 6. Ajustes</div>
+        <div class="item"><span class="dot" style="background:var(--phase7)"></span> 7. Expansión</div>
+        <div class="item"><span class="dot" style="background:var(--phase8)"></span> 8. Evaluación</div>
+        <div class="item"><span class="dot" style="background:var(--milestone)"></span> Hito</div>
+        <div class="item"><span class="dot" style="background:var(--today)"></span> Hoy</div>
+      </div>
+      <div class="details" id="details">
+        <h2>Detalles</h2>
+        <p>Haz clic en una barra o hito para ver información aquí.</p>
       </div>
     </aside>
 
-    <!-- Timeline / Gantt -->
-    <main class="card timeline">
-      <div class="toolbar">
-        <div class="left">
-          <div><strong>Periodo:</strong> <span id="period"></span></div>
-          <div class="controls">
-            <label style="color:var(--muted)">Mostrar líneas semanales <input id="chkWeeks" type="checkbox" checked/></label>
-          </div>
-        </div>
-        <div class="right no-print">
-          <button id="btnPrintView" class="btn-ghost">Vista de impresión</button>
-        </div>
-      </div>
-      <div class="grid" id="grid">
-        <div class="grid-inner" id="gridInner">
-          <div class="header">
-            <div class="header-months" id="headerMonths"></div>
-          </div>
-          <div class="rows" id="rows"></div>
-        </div>
-      </div>
-      <div class="note">Consejo: para descargar en PDF, usa <em>Exportar PDF</em> (o Ctrl/Cmd+P) y elige «Guardar como PDF». Esta vista oculta controles y optimiza colores para impresión.</div>
-    </main>
+    <div class="canvas-wrap" id="ganttWrapper">
+      <div class="timescale" id="timescale"></div>
+      <div class="gantt" id="gantt" role="img" aria-label="Diagrama de Gantt del proyecto"></div>
+    </div>
+  </section>
+
+  <div class="footer">
+    <div>Proyecto: Voces que Avanzan con LectorIA — Cronograma 2025 (Mar–Dic)</div>
+    <div id="generated"></div>
   </div>
 
+  <div class="tooltip" id="tooltip"></div>
+
   <script>
-    /* Utilidades de fechas */
-    const parseISO = s => new Date(s + 'T00:00:00');
-    const fmtISO  = d => d.toISOString().slice(0,10);
-    const addDays = (d,n)=>{const x=new Date(d); x.setDate(x.getDate()+n); return x};
-    const startOfMonth = d => new Date(d.getFullYear(), d.getMonth(), 1);
-    const endOfMonth   = d => new Date(d.getFullYear(), d.getMonth()+1, 0);
-    const daysDiff = (a,b)=> Math.round((b - a) / (1000*60*60*24));
+  // ======= Datos del proyecto (puedes editar sin tocar el resto) =======
+  const tasks = [
+    // Fase 1
+    {id:'P1', name:'Planificación inicial', phase:'1. Planificación', owners:'MP, JPD', start:'2025-03-01', end:'2025-03-31', deliverable:'Documento de planificación y cronograma validado', deps:[]},
+    {id:'M1', name:'Hito: Requisitos validados', phase:'1. Planificación', owners:'MP, JPD', start:'2025-03-25', end:'2025-03-25', deliverable:'Requisitos pedagógicos y técnicos acordados', deps:[], type:'milestone'},
 
-    /* Datos por defecto basados en tu planificación 2025 */
-    const defaults = [
-      {id: crypto.randomUUID(), name:"Fase 1. Planificación inicial", owner:"Manuel Puebla · Juan Pablo Dávila", color:"#6ee7ff", start:"2025-03-03", end:"2025-03-28", deliver:"Documento de planificación y cronograma validado.", desc:"Diagnóstico, alcance, riesgos y plan de comunicaciones."},
-      {id: crypto.randomUUID(), name:"Fase 2. Diseño pedagógico y técnico", owner:"Equipo docente · Soporte TI", color:"#9cffac", start:"2025-04-01", end:"2025-05-16", deliver:"Mockups, indicadores y rúbricas definidas.", desc:"Modelo de evaluación lectora + UX funcional."},
-      {id: crypto.randomUUID(), name:"Fase 3. Desarrollo tecnológico (alfa)", owner:"Soporte TI", color:"#ffd089", start:"2025-05-05", end:"2025-07-12", deliver:"Versión alfa de LectIA.", desc:"STT, PLN, base de datos, modo offline inicial."},
-      {id: crypto.randomUUID(), name:"Fase 4. Capacitación docente", owner:"Manuel Puebla", color:"#ff9bd1", start:"2025-07-15", end:"2025-07-31", deliver:"Docentes formados + manual de uso.", desc:"Taller práctico y tutorías entre pares (vacaciones de invierno)."},
-      {id: crypto.randomUUID(), name:"Fase 5. Piloto 2º básico", owner:"Equipo docente", color:"#b6b6ff", start:"2025-08-01", end:"2025-09-20", deliver:"Informe de piloto con hallazgos.", desc:"Registro semanal, feedback de usuarios, bitácora de incidencias."},
-      {id: crypto.randomUUID(), name:"Fase 6. Ajustes y optimización", owner:"Soporte TI · Docentes", color:"#a2f0ff", start:"2025-09-16", end:"2025-10-20", deliver:"Versión beta mejorada.", desc:"Corrección de bugs, precisión de voz, mejoras de interfaz."},
-      {id: crypto.randomUUID(), name:"Fase 7. Expansión 2º–6º básico", owner:"Equipo docente", color:"#c4ff9e", start:"2025-10-15", end:"2025-11-25", deliver:"Datos comparativos de uso y progreso.", desc:"Acompañamiento a docentes y monitoreo de KPIs."},
-      {id: crypto.randomUUID(), name:"Fase 8. Evaluación y cierre", owner:"Manuel Puebla · Equipo", color:"#ffe38b", start:"2025-11-20", end:"2025-12-15", deliver:"Informe de impacto + plan 2026.", desc:"Evaluación formativa y sumativa; propuesta de escalamiento."}
-    ];
+    // Fase 2
+    {id:'P2', name:'Diseño pedagógico y técnico', phase:'2. Diseño', owners:'MP, JPD, ST', start:'2025-04-01', end:'2025-05-31', deliverable:'Modelo pedagógico, mockups e indicadores', deps:['P1']},
 
-    let tasks = JSON.parse(JSON.stringify(defaults));
+    // Fase 3
+    {id:'P3', name:'Desarrollo tecnológico inicial', phase:'3. Desarrollo', owners:'ST', start:'2025-05-01', end:'2025-07-31', deliverable:'Versión alfa: STT + PLN + BD + offline', deps:['P2']},
+    {id:'M2', name:'Hito: Versión Alfa lista', phase:'3. Desarrollo', owners:'ST', start:'2025-07-31', end:'2025-07-31', deliverable:'Alfa validada para pruebas internas', deps:['P3'], type:'milestone'},
 
-    /* Estado UI */
-    let currentId = tasks[0].id;
-    let pxPerDay = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pxPerDay')) || 2.2;
+    // Fase 4
+    {id:'P4', name:'Capacitación docente inicial', phase:'4. Capacitación', owners:'MP', start:'2025-07-08', end:'2025-07-19', deliverable:'Taller y manual preliminar', deps:['P3']},
 
-    /* DOM refs */
-    const $=sel=>document.querySelector(sel);
-    const taskSelect = $('#taskSelect');
-    const nameInput = $('#name');
-    const ownerInput = $('#owner');
-    const colorInput = $('#color');
-    const startInput = $('#start');
-    const endInput = $('#end');
-    const deliverInput = $('#deliver');
-    const descInput = $('#desc');
+    // Fase 5
+    {id:'P5', name:'Piloto controlado (2º básico)', phase:'5. Piloto', owners:'Equipo docente', start:'2025-08-01', end:'2025-09-30', deliverable:'Informe piloto con hallazgos', deps:['P4']},
+    {id:'M3', name:'Hito: Informe piloto', phase:'5. Piloto', owners:'MP, JPD', start:'2025-09-30', end:'2025-09-30', deliverable:'Informe presentado a dirección', deps:['P5'], type:'milestone'},
 
-    const headerMonths = $('#headerMonths');
-    const rows = $('#rows');
-    const period = $('#period');
+    // Fase 6
+    {id:'P6', name:'Ajustes y optimización', phase:'6. Ajustes', owners:'ST + docentes', start:'2025-09-15', end:'2025-10-31', deliverable:'Versión beta mejorada', deps:['P5']},
+    {id:'M4', name:'Hito: Versión Beta', phase:'6. Ajustes', owners:'ST', start:'2025-10-31', end:'2025-10-31', deliverable:'Beta lista para expansión', deps:['P6'], type:'milestone'},
 
-    /* Helpers */
-    function getBounds(arr){
-      const starts = arr.map(t=>parseISO(t.start));
-      const ends   = arr.map(t=>parseISO(t.end));
-      const min = new Date(Math.min(...starts));
-      const max = new Date(Math.max(...ends));
-      // Extiende a límites de mes para encuadre limpio
-      return {min: startOfMonth(min), max: endOfMonth(max)};
-    }
+    // Fase 7
+    {id:'P7', name:'Expansión progresiva (2º–6º)', phase:'7. Expansión', owners:'Equipo docente', start:'2025-10-15', end:'2025-11-30', deliverable:'Datos de uso y reportes comparativos', deps:['P6']},
 
-    function sortTasks(mode){
-      if(mode==="start") tasks.sort((a,b)=> a.start.localeCompare(b.start));
-      else if(mode==="end") tasks.sort((a,b)=> a.end.localeCompare(b.end));
-      else if(mode==="name") tasks.sort((a,b)=> a.name.localeCompare(b.name, 'es'));
-    }
+    // Fase 8
+    {id:'P8', name:'Evaluación final y sistematización', phase:'8. Evaluación', owners:'MP + equipo', start:'2025-11-15', end:'2025-12-20', deliverable:'Informe de impacto y plan 2026', deps:['P7']},
+    {id:'M5', name:'Hito: Informe final', phase:'8. Evaluación', owners:'MP', start:'2025-12-15', end:'2025-12-15', deliverable:'Informe final aprobado', deps:['P8'], type:'milestone'},
+    {id:'M6', name:'Hito: Plan 2026', phase:'8. Evaluación', owners:'MP, JPD', start:'2025-12-20', end:'2025-12-20', deliverable:'Plan de escalamiento 2026', deps:['P8'], type:'milestone'},
+  ];
 
-    function populateSelect(){
-      taskSelect.innerHTML = '';
-      tasks.forEach(t=>{
-        const opt=document.createElement('option');
-        opt.value=t.id; opt.textContent=t.name; taskSelect.appendChild(opt);
-      });
-      taskSelect.value = currentId;
-    }
+  // Rango del diagrama (ajustable)
+  const chartStart = new Date('2025-03-01');
+  const chartEnd   = new Date('2025-12-31');
+  const today = new Date('2025-09-01'); // fija "hoy" para la presentación; usa new Date() para dinámico
 
-    function loadForm(id){
-      const t = tasks.find(x=>x.id===id);
-      if(!t) return;
-      nameInput.value = t.name; ownerInput.value = t.owner; colorInput.value = t.color;
-      startInput.value = t.start; endInput.value = t.end; deliverInput.value = t.deliver || '';
-      descInput.value = t.desc || '';
-    }
+  // ======= Utilidades =======
+  const DAY = 24*60*60*1000;
+  const pad = (n)=> String(n).padStart(2,'0');
+  const toISO = (d)=> `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const parse = (s)=>{ const [y,m,d]=s.split('-').map(Number); return new Date(y, m-1, d); };
+  const clamp = (v,min,max)=> Math.max(min, Math.min(max,v));
+  const dateDiffDays = (a,b)=> Math.round((b-a)/DAY)+1; // inclusivo
+  const monthsBetween = (a,b)=>{
+    const ms=[]; let d=new Date(a.getFullYear(), a.getMonth(), 1);
+    while(d<=b){ ms.push(new Date(d)); d.setMonth(d.getMonth()+1); }
+    return ms;
+  };
+  function weekStart(d){ const x=new Date(d); const day=(x.getDay()+6)%7; // lunes=0
+    x.setDate(x.getDate()-day); x.setHours(0,0,0,0); return x; }
 
-    function saveFromForm(){
-      const t = tasks.find(x=>x.id===currentId);
-      if(!t) return;
-      const s = startInput.value; const e = endInput.value;
-      if(s && e && parseISO(e) < parseISO(s)){
-        alert('La fecha de término no puede ser anterior al inicio.'); return;
-      }
-      t.name = nameInput.value.trim() || t.name;
-      t.owner = ownerInput.value.trim();
-      t.color = colorInput.value;
-      t.start = s || t.start;
-      t.end   = e || t.end;
-      t.deliver = deliverInput.value.trim();
-      t.desc = descInput.value.trim();
-      renderAll();
-    }
+  // ======= Estado de vista =======
+  const state = { zoom:'month', filterPhase:'all', search:'' };
 
-    function addTask(){
-      const last = tasks[tasks.length-1];
-      const baseStart = last ? parseISO(last.end) : new Date();
-      const ns = fmtISO(addDays(baseStart, 7));
-      const ne = fmtISO(addDays(baseStart, 28));
-      const t = {id: crypto.randomUUID(), name:"Nueva fase", owner:"", color:"#6ee7ff", start:ns, end:ne, deliver:"", desc:""};
-      tasks.push(t);
-      currentId = t.id; populateSelect(); loadForm(currentId); renderAll();
-    }
+  // ======= Render principal =======
+  const els = {
+    wrapper: document.getElementById('ganttWrapper'),
+    timescale: document.getElementById('timescale'),
+    root: document.getElementById('gantt'),
+    details: document.getElementById('details'),
+    tooltip: document.getElementById('tooltip'),
+    phaseChecks: document.getElementById('phaseChecks'),
+    search: document.getElementById('search'),
+    zoom: document.getElementById('zoom'),
+    phaseFilter: document.getElementById('phaseFilter'),
+    btnExportPdf: document.getElementById('btnExportPdf'),
+    btnPrint: document.getElementById('btnPrint'),
+    btnReset: document.getElementById('btnReset'),
+    generated: document.getElementById('generated')
+  };
+  els.generated.textContent = `Generado: ${new Date().toLocaleString('es-CL')}`;
 
-    function dupTask(){
-      const t = tasks.find(x=>x.id===currentId); if(!t) return;
-      const copy = {...t, id: crypto.randomUUID(), name: t.name + ' (copia)'};
-      tasks.push(copy); currentId = copy.id; populateSelect(); loadForm(currentId); renderAll();
-    }
+  // Fases únicas para checks
+  const uniquePhases = Array.from(new Set(tasks.map(t=> t.phase)));
+  uniquePhases.forEach(phase=>{
+    const id = 'chk_'+phase.replace(/[^a-z0-9]/gi,'');
+    const row = document.createElement('label');
+    row.innerHTML = `<input type="checkbox" id="${id}" data-phase="${phase}" checked /> <span>${phase}</span>`;
+    els.phaseChecks.appendChild(row);
+    row.querySelector('input').addEventListener('change', render);
+  });
 
-    function delTask(){
-      if(!confirm('¿Eliminar la fase seleccionada?')) return;
-      tasks = tasks.filter(x=>x.id!==currentId);
-      if(tasks.length===0){ tasks=[...JSON.parse(JSON.stringify(defaults))] }
-      currentId = tasks[0].id; populateSelect(); loadForm(currentId); renderAll();
-    }
+  function measure(){
+    const totalDays = Math.max(1, dateDiffDays(chartStart, chartEnd));
+    const dayWidth = state.zoom==='month' ? 4 : 16; // escalas
+    const leftCol = 320;           // ancho de etiquetas
+    const rowH = 32;               // alto de fila
+    const height = rowH * tasks.length + 40; // margen inferior
+    const width = leftCol + totalDays*dayWidth + 40; // margen derecho
+    return {totalDays, dayWidth, leftCol, rowH, height, width};
+  }
 
-    function computeHeader(bounds){
-      headerMonths.innerHTML='';
-      const days = daysDiff(bounds.min, bounds.max)+1;
-      const totalW = days * pxPerDay;
-      headerMonths.style.width = totalW + 'px';
-      $('#gridInner').style.width = (totalW + 320) + 'px';
+  function renderTimescale(m){
+    els.timescale.innerHTML = '';
+    const months = monthsBetween(chartStart, chartEnd);
 
-      // Crear bloques por mes
-      let cursor = new Date(bounds.min);
-      while(cursor <= bounds.max){
-        const mStart = startOfMonth(cursor);
-        const mEnd = endOfMonth(cursor);
-        const left = daysDiff(bounds.min, mStart) * pxPerDay;
-        const width = (daysDiff(mStart, mEnd)+1) * pxPerDay;
-        const div = document.createElement('div');
-        div.className='month';
-        div.style.left = left + 'px';
-        div.style.width = width + 'px';
-        const label = mStart.toLocaleDateString('es-CL', {month:'long', year:'numeric'});
-        div.textContent = label.charAt(0).toUpperCase() + label.slice(1);
-        headerMonths.appendChild(div);
-        cursor = new Date(cursor.getFullYear(), cursor.getMonth()+1, 1);
-      }
-
-      // Líneas guía
-      const oldGuides = document.querySelector('.guides');
-      if(oldGuides) oldGuides.remove();
-      const guides = document.createElement('div'); guides.className='guides';
-      const guidesContainer = document.createElement('div');
-      guides.appendChild(guidesContainer);
-      const bodyCol = document.createElement('div');
-      bodyCol.className='guides';
-
-      const rowsBody = document.querySelectorAll('.row-body');
-
-      if($('#chkWeeks').checked){
-        // línea por semana (cada 7 días desde min)
-        for(let d=0; d<=days; d+=7){
-          const v = document.createElement('div'); v.className='v';
-          v.style.left = (d*pxPerDay) + 'px';
-          if(d%28===0) v.classList.add('bold');
-          guides.appendChild(v.cloneNode());
-        }
-      }
-      // Anclar guías detrás del header y en cada cuerpo
-      headerMonths.parentElement.appendChild(guides);
-      rowsBody.forEach(rb=> rb.appendChild(guides.cloneNode(true)) );
-    }
-
-    function renderRows(bounds){
-      rows.innerHTML='';
-      // Cabeceras y cuerpo sincronizados por grid
-      const leftCol = document.createElement('div'); leftCol.className='row-head';
-      const rightCol = document.createElement('div'); rightCol.className='row-body';
-
-      const days = daysDiff(bounds.min, bounds.max)+1;
-      const totalW = days * pxPerDay;
-      rightCol.style.width = totalW + 'px';
-
-      tasks.forEach((t,i)=>{
-        // cabecera
-        const h=document.createElement('div'); h.className='r';
-        h.innerHTML = `<div>
-          <div class="name">${t.name}</div>
-          <div class="owner">${t.owner || '—'}</div>
-        </div>`;
-        leftCol.appendChild(h);
-
-        // cuerpo
-        const r=document.createElement('div'); r.className='r';
-        const s=parseISO(t.start), e=parseISO(t.end);
-        const left = daysDiff(bounds.min, s) * pxPerDay;
-        const width = (daysDiff(s, e)+1) * pxPerDay;
-        const bar=document.createElement('div'); bar.className='bar';
-        bar.style.left = Math.max(0,left) + 'px';
-        bar.style.width = Math.max(6,width) + 'px';
-        bar.style.background = t.color || '#6ee7ff';
-        bar.title = `${t.name}\n${t.owner}\n${t.start} → ${t.end}`;
-        bar.innerHTML = `<span class="label">${t.deliver ? t.deliver : t.name}</span>`;
-        r.appendChild(bar);
-        rightCol.appendChild(r);
-      });
-
-      rows.appendChild(leftCol); rows.appendChild(rightCol);
-    }
-
-    function renderPeriod(bounds){
-      const opts={ day:'2-digit', month:'short', year:'numeric'};
-      const a = bounds.min.toLocaleDateString('es-CL', opts);
-      const b = bounds.max.toLocaleDateString('es-CL', opts);
-      period.textContent = `${a} — ${b}`;
-    }
-
-    function renderAll(){
-      sortTasks($('#order').value || 'start');
-      const b = getBounds(tasks);
-      renderPeriod(b);
-      computeHeader(b);
-      renderRows(b);
-      populateSelect();
-    }
-
-    /* Persistencia */
-    const LS_KEY = 'lectoria_gantt_v1';
-    function saveLocal(){ localStorage.setItem(LS_KEY, JSON.stringify({tasks, pxPerDay})) }
-    function loadLocal(){
-      try{ const x = JSON.parse(localStorage.getItem(LS_KEY)); if(x && Array.isArray(x.tasks)){ tasks = x.tasks; pxPerDay = x.pxPerDay || pxPerDay; } }
-      catch(e){}
-    }
-
-    /* Export/Import JSON */
-    function exportJSON(){
-      const blob = new Blob([JSON.stringify({tasks}, null, 2)], {type:'application/json'});
-      const a = document.createElement('a'); a.download='gantt_lectoria.json'; a.href=URL.createObjectURL(blob); a.click(); URL.revokeObjectURL(a.href);
-    }
-    function importJSON(file){
-      const reader = new FileReader();
-      reader.onload = e=>{
-        try{
-          const data = JSON.parse(e.target.result);
-          if(!data || !Array.isArray(data.tasks)) throw new Error('Formato inválido');
-          tasks = data.tasks; currentId = tasks[0]?.id || crypto.randomUUID();
-          renderAll(); loadForm(currentId);
-        }catch(err){ alert('No se pudo importar el JSON: ' + err.message) }
-      };
-      reader.readAsText(file);
-    }
-
-    /* Eventos */
-    taskSelect.addEventListener('change', e=>{ currentId = e.target.value; loadForm(currentId) });
-    $('#btnSave').addEventListener('click', saveFromForm);
-    $('#btnAdd').addEventListener('click', addTask);
-    $('#btnDup').addEventListener('click', dupTask);
-    $('#btnDel').addEventListener('click', delTask);
-
-    $('#zoom').addEventListener('input', e=>{
-      pxPerDay = parseFloat(e.target.value);
-      document.documentElement.style.setProperty('--pxPerDay', pxPerDay);
-      renderAll();
+    // Fila de meses
+    const rowMonths = document.createElement('div');
+    rowMonths.className = 'row';
+    const mFrag = document.createDocumentFragment();
+    const pre = document.createElement('div'); pre.style.width = m.leftCol+'px'; pre.className='month'; mFrag.appendChild(pre);
+    months.forEach((d,i)=>{
+      const next = new Date(d.getFullYear(), d.getMonth()+1, 1);
+      const start = Math.max(d, chartStart);
+      const end = Math.min(new Date(next-1), chartEnd);
+      const days = dateDiffDays(start, end);
+      const cell = document.createElement('div');
+      cell.className='month';
+      cell.style.width = (days*m.dayWidth)+'px';
+      cell.textContent = d.toLocaleString('es-CL', {month:'long', year: i===0 || d.getMonth()===0 ? 'numeric':'numeric'});
+      mFrag.appendChild(cell);
     });
-    $('#order').addEventListener('change', renderAll);
-    $('#chkWeeks').addEventListener('change', renderAll);
+    rowMonths.appendChild(mFrag);
 
-    $('#btnSaveLocal').addEventListener('click', ()=>{ saveLocal(); alert('Guardado en este navegador.'); });
-    $('#btnClearLocal').addEventListener('click', ()=>{ localStorage.removeItem(LS_KEY); alert('Guardado eliminado.'); });
+    els.timescale.appendChild(rowMonths);
 
-    $('#btnExportJSON').addEventListener('click', exportJSON);
-    $('#btnImportJSON').addEventListener('click', ()=> $('#importJSON').click());
-    $('#importJSON').addEventListener('change', e=>{ const f=e.target.files?.[0]; if(f) importJSON(f) });
+    if(state.zoom==='week'){
+      const rowWeeks = document.createElement('div');
+      rowWeeks.className='row';
+      const wFrag = document.createDocumentFragment();
+      const pre2 = document.createElement('div'); pre2.style.width = m.leftCol+'px'; pre2.className='week'; wFrag.appendChild(pre2);
 
-    $('#btnExport').addEventListener('click', ()=> window.print());
-    $('#btnPrintView').addEventListener('click', ()=> window.print());
+      // construir semanas completas entre chartStart y chartEnd (Lunes a Domingo)
+      let ws = weekStart(chartStart);
+      while(ws <= chartEnd){
+        const we = new Date(ws); we.setDate(we.getDate()+6);
+        const start = ws < chartStart ? chartStart : ws;
+        const end = we > chartEnd ? chartEnd : we;
+        const days = Math.max(1, dateDiffDays(start, end));
+        const cell = document.createElement('div');
+        cell.className='week';
+        cell.style.width = (days*m.dayWidth)+'px';
+        const wNum = getWeekNumber(ws);
+        cell.textContent = `Sem ${wNum}`;
+        wFrag.appendChild(cell);
+        ws.setDate(ws.getDate()+7);
+      }
+      rowWeeks.appendChild(wFrag);
+      els.timescale.appendChild(rowWeeks);
+    }
+  }
 
-    $('#btnReset').addEventListener('click', ()=>{
-      if(!confirm('Esto reemplazará el contenido por el ejemplo original. ¿Continuar?')) return;
-      tasks = JSON.parse(JSON.stringify(defaults)); currentId = tasks[0].id; pxPerDay=2.2; document.documentElement.style.setProperty('--pxPerDay', pxPerDay); renderAll(); loadForm(currentId);
+  function getWeekNumber(d) {
+    // ISO week number
+    const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(date.getUTCFullYear(),0,1));
+    return Math.ceil((((date - yearStart)/DAY) + 1)/7);
+  }
+
+  function render(){
+    const m = measure();
+
+    // filtros (checks fase lateral)
+    const disabledPhases = Array.from(els.phaseChecks.querySelectorAll('input'))
+      .filter(ch=>!ch.checked).map(ch=> ch.getAttribute('data-phase'));
+
+    // filtro select fase / búsqueda
+    const selPhase = els.phaseFilter.value;
+    const query = els.search.value.trim().toLowerCase();
+
+    // raíz
+    els.root.innerHTML='';
+    els.root.style.minWidth = m.width+'px';
+    els.root.style.minHeight = m.height+'px';
+
+    // columnas: etiquetas / grilla / barras
+    const labels = document.createElement('div'); labels.className='row-labels'; labels.style.width=m.leftCol+'px'; labels.style.height=m.height+'px'; els.root.appendChild(labels);
+    const grid = document.createElement('div'); grid.className='grid'; grid.style.width=(m.width-m.leftCol)+'px'; grid.style.height=m.height+'px'; els.root.appendChild(grid);
+    const bars = document.createElement('div'); bars.className='bars'; bars.style.width=(m.width-m.leftCol)+'px'; bars.style.height=m.height+'px'; els.root.appendChild(bars);
+
+    // Filas y etiquetas
+    tasks.forEach((t,idx)=>{
+      const hideByCheck = disabledPhases.includes(t.phase);
+      const hideBySelect = selPhase!=='all' && t.phase!==selPhase;
+      const hideBySearch = query && !(`${t.name} ${t.deliverable} ${t.owners}`.toLowerCase().includes(query));
+      const hidden = hideByCheck || hideBySelect || hideBySearch;
+
+      const row = document.createElement('div'); row.className='row-label'; row.style.top=(idx*32)+'px'; row.style.position='absolute'; row.textContent = `${t.name}`; if(hidden) row.style.opacity=.25; labels.appendChild(row);
+
+      const gRow = document.createElement('div'); gRow.className='grid-row'; gRow.style.top=(idx*32)+'px'; gRow.style.left='0'; gRow.style.right='0'; gRow.style.height='32px'; if(hidden) gRow.style.opacity=.25; grid.appendChild(gRow);
+
+      // barra o hito (en la capa de barras)
+      const start = parse(t.start); const end = parse(t.end);
+      const startDays = Math.max(0, Math.floor((start - chartStart)/DAY));
+      const endDays   = Math.max(0, Math.floor((end   - chartStart)/DAY));
+      const x = startDays * m.dayWidth; const w = Math.max( (endDays - startDays + 1) * m.dayWidth, 8);
+      const y = idx*32 + 7;
+
+      if(t.type === 'milestone'){
+        const ms = document.createElement('div'); ms.className='milestone';
+        ms.style.left = (m.leftCol + x) + 'px'; ms.style.top = (y+4)+'px';
+        ms.setAttribute('data-id', t.id);
+        if(hidden) ms.style.opacity=.25;
+        bars.appendChild(ms);
+        ms.addEventListener('mouseenter', (e)=> showTip(e, t));
+        ms.addEventListener('mouseleave', hideTip);
+        ms.addEventListener('click', ()=> showDetails(t));
+      } else {
+        const bar = document.createElement('div'); bar.className='bar';
+        bar.style.left = (m.leftCol + x) + 'px'; bar.style.top = y+'px'; bar.style.width = w+'px';
+        // mapear fase a paleta
+        const phMap = {
+          '1. Planificación':'1. Planificación',
+          '2. Diseño':'2. Diseño',
+          '3. Desarrollo':'3. Desarrollo',
+          '4. Capacitación':'4. Capacitación',
+          '5. Piloto':'5. Piloto',
+          '6. Ajustes':'6. Ajustes',
+          '7. Expansión':'7. Expansión',
+          '8. Evaluación':'8. Evaluación',
+        };
+        bar.dataset.phase = phMap[t.phase] || '1. Planificación';
+        bar.textContent = w>140 ? t.name : '';
+        if(hidden) bar.classList.add('dim');
+        bar.setAttribute('data-id', t.id);
+        bars.appendChild(bar);
+        bar.addEventListener('mouseenter', (e)=> showTip(e, t));
+        bar.addEventListener('mouseleave', hideTip);
+        bar.addEventListener('click', ()=> showDetails(t));
+      }
     });
 
-    // Init
-    loadLocal();
-    document.documentElement.style.setProperty('--pxPerDay', pxPerDay);
-    renderAll();
-    loadForm(currentId);
+    // líneas verticales de la grilla según zoom
+    if(state.zoom==='month'){
+      monthsBetween(chartStart, chartEnd).forEach((d)=>{
+        const x = Math.max(0, Math.floor((d - chartStart)/DAY)) * m.dayWidth;
+        const gl = document.createElement('div'); gl.className='grid-line'; gl.style.left = (x+m.leftCol)+'px'; grid.appendChild(gl);
+      });
+    } else {
+      let ws = weekStart(chartStart);
+      while(ws <= chartEnd){
+        const x = Math.max(0, Math.floor((ws - chartStart)/DAY)) * m.dayWidth;
+        const gl = document.createElement('div'); gl.className='grid-line'; gl.style.left = (x+m.leftCol)+'px'; grid.appendChild(gl);
+        ws.setDate(ws.getDate()+7);
+      }
+    }
+
+    // línea de hoy
+    const todayX = clamp( Math.floor((today - chartStart)/DAY) * m.dayWidth, 0, (m.width-m.leftCol) );
+    const tl = document.createElement('div'); tl.className='today-line'; tl.style.left = (m.leftCol + todayX)+'px'; els.root.appendChild(tl);
+
+    renderTimescale(m);
+  }
+
+  function showTip(ev, t){
+    const box = els.tooltip;
+    const dur = dateDiffDays(parse(t.start), parse(t.end));
+    box.innerHTML = `<strong>${t.name}</strong><br>${t.phase}<br>${t.start} → ${t.end} · ${dur} día${dur!==1?'s':''}<br>Resp.: ${t.owners}`;
+    const r = 10;
+    box.style.left = (ev.clientX + 12) + 'px';
+    box.style.top  = (ev.clientY + 12) + 'px';
+    box.style.display = 'block';
+  }
+  function hideTip(){ els.tooltip.style.display='none'; }
+
+  function showDetails(t){
+    const dur = dateDiffDays(parse(t.start), parse(t.end));
+    const deps = t.deps && t.deps.length ? t.deps.join(', ') : '—';
+    els.details.innerHTML = `
+      <h2>${t.name}</h2>
+      <p>${t.phase}</p>
+      <div class="dl">
+        <div><strong>Fechas:</strong> ${t.start} → ${t.end} (${dur} día${dur!==1?'s':''})</div>
+        <div><strong>Responsables:</strong> ${t.owners}</div>
+        <div><strong>Entregable:</strong> ${t.deliverable || '—'}</div>
+        <div><strong>Dependencias:</strong> ${deps}</div>
+        <div><strong>ID:</strong> ${t.id}</div>
+      </div>
+    `;
+  }
+
+  // ======= Eventos UI =======
+  els.search.addEventListener('input', ()=> render());
+  els.zoom.addEventListener('change', (e)=>{ state.zoom = e.target.value; render(); });
+  els.phaseFilter.addEventListener('change', ()=> render());
+  els.btnReset.addEventListener('click', ()=>{
+    els.search.value=''; els.zoom.value='month'; state.zoom='month'; els.phaseFilter.value='all';
+    els.phaseChecks.querySelectorAll('input').forEach(ch=> ch.checked=true);
+    render();
+    els.wrapper.scrollLeft = 0;
+  });
+  els.btnPrint.addEventListener('click', ()=> window.print());
+
+  // Exportar a PDF con html2canvas + jsPDF (si están disponibles); si no, sugiere imprimir
+  els.btnExportPdf.addEventListener('click', async ()=>{
+    const area = document.getElementById('ganttWrapper');
+    const tryCdn = (p)=> new Promise((resolve)=> setTimeout(resolve, p));
+    try{
+      if(!(window.jspdf && window.html2canvas)) throw new Error('CDN no cargado');
+      const { jsPDF } = window.jspdf;
+      const canvas = await window.html2canvas(area, {scale:2, backgroundColor:'#ffffff'});
+      const img = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({orientation:'landscape', unit:'pt', format:'a4'});
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const imgW = pageW-40; const imgH = canvas.height * (imgW / canvas.width);
+      const y = (pageH - imgH)/2; // centrado vertical
+      pdf.addImage(img, 'PNG', 20, Math.max(20,y), imgW, imgH);
+      pdf.setFontSize(10);
+      pdf.text('Voces que Avanzan con LectorIA — Carta Gantt (2025)', 20, 16);
+      pdf.save('Gantt_VocesQueAvanzan_2025.pdf');
+    }catch(err){
+      alert('No se pudo usar la exportación directa. Usa "Imprimir / Guardar como PDF".');
+      console.warn(err);
+    }
+  });
+
+  // Inicializar
+  render();
+  // Centra la vista aproximando a la fecha actual
+  setTimeout(()=>{
+    const m = measure();
+    const todayX = Math.floor((today - chartStart)/DAY) * m.dayWidth;
+    els.wrapper.scrollLeft = Math.max(0, todayX - 200);
+  }, 50);
   </script>
+
+  <!-- CDNs opcionales para exportar a PDF (requieren internet al abrir el archivo) -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" integrity="sha256-vTq0b8cQFf8h3nTg0+X3+qgWQdJ7d/lIhFct7xq3rWk=" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" integrity="sha256-z0gR2mcz0r2f5QeSgJ7+Hq5n3uTo4Q1/6XoKAlM4vSg=" crossorigin="anonymous"></script>
 </body>
 </html>
+
